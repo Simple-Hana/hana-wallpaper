@@ -354,10 +354,6 @@ struct DetailView: View {
                         .padding(.horizontal,14).padding(.vertical,8).background(Color.black.opacity(0.45)).cornerRadius(16).padding(.bottom,10)
                 }
                 HStack(spacing:0){
-                    Button{ favs.toggleLike(wallpaper) } label:{
-                        VStack(spacing:4){ Image(systemName: favs.isLiked(wallpaper) ? "heart.fill" : "heart").font(.title3); Text("喜欢").font(.caption) }
-                            .foregroundColor(favs.isLiked(wallpaper) ? .pink : .white).frame(maxWidth:.infinity)
-                    }
                     Button{ save() } label:{
                         VStack(spacing:4){ Image(systemName:"arrow.down.to.line").font(.title3); Text("下载").font(.caption) }
                             .foregroundColor(.white).frame(maxWidth:.infinity)
