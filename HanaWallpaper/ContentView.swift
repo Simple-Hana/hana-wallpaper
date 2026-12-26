@@ -110,7 +110,7 @@ let builtInWallpapers: [Wallpaper] = rawText.split(separator:"\n").compactMap{ l
 final class ImageCache {
     static let shared = NSCache<NSString,UIImage>()
     static func request(_ url:URL)->URLRequest{
-        var r = URLRequest(url:url); r.timeoutInterval = 30
+        var r = URLRequest(url:url); r.timeoutInterval = 60
         r.setValue("https://wallhaven.cc/",forHTTPHeaderField:"Referer")
         r.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",forHTTPHeaderField:"User-Agent")
         return r
@@ -139,31 +139,30 @@ final class ImageCache {
 }
 struct WallpaperImage: View {
     let wallpaper: Wallpaper
-    var maxPixel: CGFloat = 900
+    var maxPixel: CGFloat = 1200
     @State private var image: UIImage? = nil
     @State private var failed = false
     @State private var retry = 0
     var body: some View {
-        ZStack{
-            LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom)
-            if let image {
-                Image(uiImage:image).resizable().scaledToFill()
-            } else if failed {
-                VStack(spacing:6){
-                    Image(systemName:"photo").font(.title2)
-                    Text("加载失败，点按重试").font(.caption)
-                }.foregroundColor(.white)
-            } else {
-                ProgressView().tint(.white)
-            }
-            if wallpaper.category=="文字控" {
-                Color.black.opacity(0.28)
-                Text(wallpaper.title).font(.system(size:30,weight:.bold)).foregroundColor(.white)
-                    .multilineTextAlignment(.center).shadow(radius:6).padding(.horizontal,18)
-            }
+        GeometryReader{ geo in
+            ZStack{
+                LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom)
+                if let image {
+                    Image(uiImage:image).resizable().aspectRatio(contentMode:.fill)
+                        .frame(width:geo.size.width,height:geo.size.height).clipped()
+                } else if failed {
+                    VStack(spacing:6){ Image(systemName:"photo").font(.title2); Text("加载失败，点按重试").font(.caption) }.foregroundColor(.white)
+                } else {
+                    ProgressView().tint(.white)
+                }
+                if wallpaper.category=="文字控" {
+                    Color.black.opacity(0.28)
+                    Text(wallpaper.title).font(.system(size:26,weight:.bold)).foregroundColor(.white)
+                        .multilineTextAlignment(.center).shadow(radius:6).padding(.horizontal,14)
+                }
+            }.frame(width:geo.size.width,height:geo.size.height).clipped()
         }
-        .clipped()
-        .contentShape(Rectangle())
+        .clipped().contentShape(Rectangle())
         .onTapGesture{ if failed { failed=false; retry += 1 } }
         .task(id:"\(wallpaper.url)#\(retry)"){
             image = await ImageCache.load(wallpaper.url,maxPixel:maxPixel)
@@ -173,9 +172,15 @@ struct WallpaperImage: View {
 }
 final class FavoritesStore: ObservableObject {
     @Published var titles: Set<String> = [] { didSet { UserDefaults.standard.set(Array(titles),forKey:"favoriteTitles") } }
-    init(){ titles = Set(UserDefaults.standard.stringArray(forKey:"favoriteTitles") ?? []) }
+    @Published var liked: Set<String> = [] { didSet { UserDefaults.standard.set(Array(liked),forKey:"likedTitles") } }
+    init(){
+        titles = Set(UserDefaults.standard.stringArray(forKey:"favoriteTitles") ?? [])
+        liked = Set(UserDefaults.standard.stringArray(forKey:"likedTitles") ?? [])
+    }
     func toggle(_ w:Wallpaper){ if titles.contains(w.title){ titles.remove(w.title) } else { titles.insert(w.title) } }
     func contains(_ w:Wallpaper)->Bool{ titles.contains(w.title) }
+    func toggleLike(_ w:Wallpaper){ if liked.contains(w.title){ liked.remove(w.title) } else { liked.insert(w.title) } }
+    func isLiked(_ w:Wallpaper)->Bool{ liked.contains(w.title) }
 }
 struct CardView: View {
     let wallpaper: Wallpaper; let height: CGFloat
@@ -183,61 +188,68 @@ struct CardView: View {
     var body: some View {
         ZStack(alignment:.bottomLeading){
             WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity).frame(height:height).clipped()
-            VStack(alignment:.leading,spacing:2){
-                Text(wallpaper.title).font(.headline).foregroundColor(.white).lineLimit(1)
-                Text("原生手机竖版").font(.caption2).foregroundColor(.white.opacity(0.85))
-            }.padding(8).background(Color.black.opacity(0.35)).cornerRadius(8).padding(6)
+            Text(wallpaper.title).font(.caption.bold()).foregroundColor(.white).lineLimit(1)
+                .padding(6).background(Color.black.opacity(0.35)).cornerRadius(7).padding(5)
             if favs.contains(wallpaper){
-                Image(systemName:"heart.fill").foregroundColor(.pink).padding(8)
+                Image(systemName:"heart.fill").foregroundColor(.pink).padding(7)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topTrailing)
             }
-        }.frame(maxWidth:.infinity).frame(height:height).cornerRadius(16).clipped().contentShape(Rectangle())
+        }.frame(maxWidth:.infinity).frame(height:height).cornerRadius(12).clipped().contentShape(Rectangle())
     }
 }
 struct WaterfallGrid: View {
     let items: [Wallpaper]
+    var columns: Int = 2
     var body: some View {
         ScrollView{
-            LazyVGrid(columns:[GridItem(.flexible(),spacing:10),GridItem(.flexible(),spacing:10)],spacing:10){
+            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:columns),spacing:8){
                 ForEach(Array(items.enumerated()),id:\.offset){ idx,w in
-                    NavigationLink{ DetailView(wallpaper:w) } label:{ CardView(wallpaper:w,height: idx % 3 == 0 ? 340 : 260) }.buttonStyle(.plain)
+                    NavigationLink{ DetailView(wallpaper:w) } label:{
+                        CardView(wallpaper:w,height: columns==3 ? (idx % 3 == 0 ? 250 : 200) : (idx % 3 == 0 ? 340 : 260))
+                    }.buttonStyle(.plain)
                 }
-            }.padding(10)
+            }.padding(8)
         }
     }
 }
 struct HomeView: View {
     let wallpapers: [Wallpaper]
-    @State private var mode = "最新"
-    @State private var shuffled: [Wallpaper] = []
+    @State private var mode = "猜你喜欢"
     var displayed: [Wallpaper] {
         switch mode {
-        case "热门": return wallpapers.sorted{ $0.title > $1.title }
-        case "精选": return wallpapers.filter{ ["卡通动漫","性感美女","成人","文字控"].contains($0.category) }
-        case "随机": return shuffled.isEmpty ? wallpapers : shuffled
-        default: return wallpapers
+        case "每日推荐": return Array(wallpapers.prefix(27))
+        case "热门头像": return wallpapers.filter{ ["清新可爱","动物萌宠","卡通动漫"].contains($0.category) }
+        case "最新壁纸": return Array(wallpapers.reversed())
+        default: return wallpapers.filter{ ["卡通动漫","性感美女","成人","文字控"].contains($0.category) } + wallpapers.filter{ !["卡通动漫","性感美女","成人","文字控"].contains($0.category) }
         }
     }
     var body: some View {
         NavigationStack{
             VStack(spacing:0){
-                HStack(spacing:8){
-                    ForEach(["最新","热门","精选"],id:\.self){ m in
-                        Button(m){ mode=m }.padding(.horizontal,16).padding(.vertical,7)
-                            .background(mode==m ? Color.pink : Color.gray.opacity(0.18))
-                            .foregroundColor(mode==m ? .white : .primary).clipShape(Capsule())
-                    }
+                ScrollView(.horizontal,showsIndicators:false){
+                    HStack(spacing:18){
+                        ForEach(["猜你喜欢","每日推荐","热门头像","最新壁纸"],id:\.self){ m in
+                            Button(m){ mode=m }
+                                .font(.headline).foregroundColor(mode==m ? .pink : .primary)
+                                .padding(.vertical,6)
+                                .overlay(alignment:.bottom){ if mode==m { Capsule().fill(Color.pink).frame(height:3) } }
+                        }
+                    }.padding(.horizontal,14)
+                }
+                HStack{
+                    Text("今日更新").font(.subheadline.bold())
+                    Text("+27").font(.subheadline.bold()).foregroundColor(.pink)
                     Spacer()
-                    Button{ shuffled = wallpapers.shuffled(); mode="随机" } label:{ Label("随机刷新",systemImage:"shuffle").font(.subheadline) }.foregroundColor(.pink)
-                }.padding(.horizontal,12).padding(.vertical,8)
-                WaterfallGrid(items:displayed)
+                    Text("共 \(wallpapers.count) 张 · 原生手机竖版").font(.caption).foregroundColor(.secondary)
+                }.padding(.horizontal,14).padding(.vertical,8)
+                WaterfallGrid(items:displayed,columns:3)
             }.navigationTitle("Hana 壁纸")
         }
     }
 }
 struct CategoryListView: View {
     let title: String; let items: [Wallpaper]
-    var body: some View { WaterfallGrid(items:items).navigationTitle(title).navigationBarTitleDisplayMode(.inline) }
+    var body: some View { WaterfallGrid(items:items,columns:3).navigationTitle(title).navigationBarTitleDisplayMode(.inline) }
 }
 struct CategoriesView: View {
     let wallpapers: [Wallpaper]
@@ -247,9 +259,7 @@ struct CategoriesView: View {
                 ForEach(categories,id:\.self){ c in
                     let items = wallpapers.filter{ $0.category==c }
                     if let first = items.first {
-                        NavigationLink{
-                            CategoryListView(title:c,items:items)
-                        } label:{
+                        NavigationLink{ CategoryListView(title:c,items:items) } label:{
                             ZStack(alignment:.bottomLeading){
                                 WallpaperImage(wallpaper:first).frame(maxWidth:.infinity).frame(height:170).clipped()
                                 HStack{
@@ -273,7 +283,7 @@ struct SearchView: View {
     var results: [Wallpaper] { query.isEmpty ? wallpapers : wallpapers.filter{ $0.title.contains(query) || $0.category.contains(query) } }
     var body: some View {
         NavigationStack{
-            Group{ if results.isEmpty { Text("没有找到相关壁纸").foregroundColor(.secondary) } else { WaterfallGrid(items:results) } }
+            Group{ if results.isEmpty { Text("没有找到相关壁纸").foregroundColor(.secondary) } else { WaterfallGrid(items:results,columns:3) } }
             .navigationTitle("搜索").searchable(text:$query,prompt:"搜动漫、美女、文字…")
         }
     }
@@ -287,7 +297,7 @@ struct FavoritesView: View {
             Group{
                 if items.isEmpty {
                     VStack(spacing:10){ Image(systemName:"heart").font(.largeTitle).foregroundColor(.pink); Text("还没有收藏，去首页点开壁纸收藏吧").foregroundColor(.secondary) }
-                } else { WaterfallGrid(items:items) }
+                } else { WaterfallGrid(items:items,columns:3) }
             }.navigationTitle("我的收藏")
         }
     }
@@ -317,16 +327,17 @@ struct DetailView: View {
     let wallpaper: Wallpaper
     @EnvironmentObject var favs: FavoritesStore
     @State private var message = ""
-    @State private var preview = "锁屏"
+    @State private var preview = "原图"
+    @State private var showPreview = false
     var body: some View {
         ZStack{
-            WallpaperImage(wallpaper:wallpaper,maxPixel:1600).ignoresSafeArea()
+            WallpaperImage(wallpaper:wallpaper,maxPixel:3000).ignoresSafeArea()
             if preview=="锁屏" {
                 VStack(spacing:4){
                     Text("9:41").font(.system(size:64,weight:.bold)).foregroundColor(.white).shadow(radius:6)
                     Text("12月26日 星期六").font(.headline).foregroundColor(.white).shadow(radius:4)
                     Spacer()
-                    HStack{ Image(systemName:"flashlight.off.fill"); Spacer(); Image(systemName:"camera.fill") }.foregroundColor(.white).padding(.horizontal,36).padding(.bottom,110)
+                    HStack{ Image(systemName:"flashlight.off.fill"); Spacer(); Image(systemName:"camera.fill") }.foregroundColor(.white).padding(.horizontal,36).padding(.bottom,150)
                 }.padding(.top,70)
             } else if preview=="桌面" {
                 VStack{
@@ -337,26 +348,43 @@ struct DetailView: View {
                 }
             }
             VStack{
-                Picker("预览",selection:$preview){ Text("原图").tag("原图"); Text("锁屏").tag("锁屏"); Text("桌面").tag("桌面") }
-                    .pickerStyle(.segmented).padding(.horizontal,50).padding(.top,6)
                 Spacer()
-                VStack(spacing:10){
-                    Text("\(wallpaper.title) · \(wallpaper.category)").font(.headline).foregroundColor(.white)
-                    Text("原生手机竖版壁纸 · 适配 1290 × 2796").font(.caption).foregroundColor(.white.opacity(0.9))
-                    HStack(spacing:12){
-                        Button{ favs.toggle(wallpaper) } label:{
-                            Label(favs.contains(wallpaper) ? "已收藏" : "收藏",systemImage: favs.contains(wallpaper) ? "heart.fill" : "heart")
-                                .font(.headline).padding(.vertical,13).frame(maxWidth:.infinity).background(Color.white.opacity(0.92)).foregroundColor(.pink).cornerRadius(14)
-                        }
-                        Button{ save() } label:{
-                            Label("保存到相册",systemImage:"arrow.down.to.line")
-                                .font(.headline).padding(.vertical,13).frame(maxWidth:.infinity).background(Color.pink).foregroundColor(.white).cornerRadius(14)
-                        }
+                if !message.isEmpty {
+                    Text(message).font(.subheadline).foregroundColor(.white)
+                        .padding(.horizontal,14).padding(.vertical,8).background(Color.black.opacity(0.45)).cornerRadius(16).padding(.bottom,10)
+                }
+                HStack(spacing:0){
+                    Button{ favs.toggleLike(wallpaper) } label:{
+                        VStack(spacing:4){ Image(systemName: favs.isLiked(wallpaper) ? "heart.fill" : "heart").font(.title3); Text("喜欢").font(.caption) }
+                            .foregroundColor(favs.isLiked(wallpaper) ? .pink : .white).frame(maxWidth:.infinity)
                     }
-                    if !message.isEmpty { Text(message).font(.subheadline).foregroundColor(.white) }
-                }.padding(16).background(Color.black.opacity(0.38)).cornerRadius(20).padding(.horizontal,12).padding(.bottom,10)
+                    Button{ save() } label:{
+                        VStack(spacing:4){ Image(systemName:"arrow.down.to.line").font(.title3); Text("下载").font(.caption) }
+                            .foregroundColor(.white).frame(maxWidth:.infinity)
+                    }
+                    Button{ showPreview = true } label:{
+                        VStack(spacing:4){ Image(systemName:"eye").font(.title3); Text("预览").font(.caption) }
+                            .foregroundColor(.white).frame(maxWidth:.infinity)
+                    }
+                    Button{ favs.toggle(wallpaper) } label:{
+                        VStack(spacing:4){ Image(systemName: favs.contains(wallpaper) ? "star.fill" : "star").font(.title3); Text("收藏").font(.caption) }
+                            .foregroundColor(favs.contains(wallpaper) ? .yellow : .white).frame(maxWidth:.infinity)
+                    }
+                }
+                .padding(.vertical,12)
+                .background(Color.black.opacity(0.45))
+                .cornerRadius(20)
+                .padding(.horizontal,12)
+                .padding(.bottom,24)
             }
-        }.navigationTitle(wallpaper.title).navigationBarTitleDisplayMode(.inline)
+        }
+        .navigationTitle(wallpaper.title).navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden,for:.tabBar)
+        .confirmationDialog("预览",isPresented:$showPreview,titleVisibility:.hidden){
+            Button("桌面预览"){ preview="桌面" }
+            Button("锁屏预览"){ preview="锁屏" }
+            Button("取消",role:.cancel){}
+        }
     }
     func renderTextWallpaper() -> UIImage {
         let size = CGSize(width:1290,height:2796)
