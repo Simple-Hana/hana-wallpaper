@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 struct Wallpaper: Identifiable { let id = UUID(); let title: String; let category: String; let url: String; let colors: [Color] }
 struct RemoteWallpaper: Decodable { let title: String; let category: String; let url: String }
@@ -8,7 +9,7 @@ func colorsFor(_ c:String)->[Color]{
     switch c {
     case "卡通动漫": return [.pink,.purple]
     case "性感美女","成人": return [.red,.pink]
-    case "文字控": return [.brown,.gray]
+    case "文字控": return [.indigo,.purple]
     case "风景建筑": return [.blue,.purple]
     case "清新可爱": return [.pink,.orange]
     case "动物萌宠": return [.green,.orange]
@@ -22,7 +23,6 @@ func colorsFor(_ c:String)->[Color]{
     default: return [.indigo,.purple]
     }
 }
-// 全部为原生手机竖版图直链（无后期裁切参数）
 let rawText = """
 动漫精选1|卡通动漫|https://w.wallhaven.cc/full/qr/wallhaven-qrm2zq.jpg
 动漫精选2|卡通动漫|https://w.wallhaven.cc/full/w5/wallhaven-w56koq.jpg
@@ -32,14 +32,14 @@ let rawText = """
 动漫精选6|卡通动漫|https://w.wallhaven.cc/full/3q/wallhaven-3qggv6.jpg
 动漫精选7|卡通动漫|https://w.wallhaven.cc/full/og/wallhaven-ogyljl.jpg
 动漫精选8|卡通动漫|https://w.wallhaven.cc/full/vp/wallhaven-vpe8q5.jpg
-时尚写真1|性感美女|https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&w=1290
-时尚写真2|性感美女|https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&w=1290
-时尚写真3|性感美女|https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&w=1290
-时尚写真4|性感美女|https://images.pexels.com/photos/1181690/pexels-photo-1181690.jpeg?auto=compress&w=1290
-时尚写真5|性感美女|https://images.pexels.com/photos/1043474/pexels-photo-1043474.jpeg?auto=compress&w=1290
-时尚写真6|性感美女|https://images.pexels.com/photos/1375736/pexels-photo-1375736.jpeg?auto=compress&w=1290
-时尚写真7|性感美女|https://images.pexels.com/photos/1926769/pexels-photo-1926769.jpeg?auto=compress&w=1290
-时尚写真8|性感美女|https://images.pexels.com/photos/2043590/pexels-photo-2043590.jpeg?auto=compress&w=1290
+时尚写真1|性感美女|https://w.wallhaven.cc/full/z8/wallhaven-z87q6y.jpg
+时尚写真2|性感美女|https://w.wallhaven.cc/full/1j/wallhaven-1jyzm9.jpg
+时尚写真3|性感美女|https://w.wallhaven.cc/full/2e/wallhaven-2ew7ey.jpg
+时尚写真4|性感美女|https://w.wallhaven.cc/full/k7/wallhaven-k7p2pm.jpg
+时尚写真5|性感美女|https://w.wallhaven.cc/full/l8/wallhaven-l8m72y.jpg
+时尚写真6|性感美女|https://w.wallhaven.cc/full/5y/wallhaven-5yvz7y.jpg
+时尚写真7|性感美女|https://w.wallhaven.cc/full/qz/wallhaven-qzm8rr.jpg
+时尚写真8|性感美女|https://w.wallhaven.cc/full/ox/wallhaven-oxl8km.jpg
 性感写真1|成人|https://w.wallhaven.cc/full/3z/wallhaven-3z7xk3.jpg
 性感写真2|成人|https://w.wallhaven.cc/full/y8/wallhaven-y8d3qg.jpg
 性感写真3|成人|https://w.wallhaven.cc/full/g7/wallhaven-g76yre.jpg
@@ -48,14 +48,14 @@ let rawText = """
 性感写真6|成人|https://w.wallhaven.cc/full/8o/wallhaven-8ow97j.jpg
 性感写真7|成人|https://w.wallhaven.cc/full/31/wallhaven-3137rv.jpg
 性感写真8|成人|https://w.wallhaven.cc/full/ex/wallhaven-ex6jp8.png
-文字·坚强|文字控|https://placehold.co/1290x2796/1a1a2e/ffffff/png?text=Stay+Strong
-文字·梦想|文字控|https://placehold.co/1290x2796/2d3436/fdcb6e/png?text=Dream+Big
-文字·快乐|文字控|https://placehold.co/1290x2796/e84393/ffffff/png?text=Be+Happy
-文字·前进|文字控|https://placehold.co/1290x2796/0984e3/ffffff/png?text=Keep+Going
-文字·爱自己|文字控|https://placehold.co/1290x2796/6c5ce7/ffffff/png?text=Love+Yourself
-文字·好运|文字控|https://placehold.co/1290x2796/00b894/ffffff/png?text=Good+Vibes
-文字·不放弃|文字控|https://placehold.co/1290x2796/d63031/ffffff/png?text=Never+Give+Up
-文字·相信|文字控|https://placehold.co/1290x2796/f39c12/ffffff/png?text=Believe
+心向阳光，不负时光|文字控|https://w.wallhaven.cc/full/76/wallhaven-76qkg3.png
+慢慢来，比较快|文字控|https://w.wallhaven.cc/full/rd/wallhaven-rdrg6m.jpg
+山高路远，独善其身|文字控|https://w.wallhaven.cc/full/45/wallhaven-45v5o1.jpg
+热爱可抵岁月漫长|文字控|https://w.wallhaven.cc/full/l8/wallhaven-l8vkqq.jpg
+今天也要加油呀|文字控|https://w.wallhaven.cc/full/vg/wallhaven-vg3ddp.png
+万事胜意，未来可期|文字控|https://w.wallhaven.cc/full/md/wallhaven-md65j8.jpg
+保持热爱，奔赴山海|文字控|https://w.wallhaven.cc/full/8g/wallhaven-8gd69k.jpg
+生活明朗，万物可爱|文字控|https://w.wallhaven.cc/full/d8/wallhaven-d8z3vj.jpg
 风景1|风景建筑|https://w.wallhaven.cc/full/zp/wallhaven-zp26po.png
 风景2|风景建筑|https://w.wallhaven.cc/full/8g/wallhaven-8gpmgk.png
 风景3|风景建筑|https://w.wallhaven.cc/full/e8/wallhaven-e8rl88.jpg
@@ -107,34 +107,91 @@ let builtInWallpapers: [Wallpaper] = rawText.split(separator:"\n").compactMap{ l
     return Wallpaper(title:p[0],category:p[1],url:p[2],colors:colorsFor(p[1]))
 }
 
+final class ImageCache {
+    static let shared = NSCache<NSString,UIImage>()
+    static func request(_ url:URL)->URLRequest{
+        var r = URLRequest(url:url); r.timeoutInterval = 30
+        r.setValue("https://wallhaven.cc/",forHTTPHeaderField:"Referer")
+        r.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",forHTTPHeaderField:"User-Agent")
+        return r
+    }
+    static func downsample(_ data:Data,maxPixel:CGFloat)->UIImage?{
+        let opts: [CFString:Any] = [kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:maxPixel]
+        guard let src = CGImageSourceCreateWithData(data as CFData,nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary) else { return UIImage(data:data) }
+        return UIImage(cgImage:cg)
+    }
+    static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
+        let key = "\(urlString)#\(Int(maxPixel))" as NSString
+        if let hit = shared.object(forKey:key){ return hit }
+        guard let url = URL(string:urlString) else { return nil }
+        for attempt in 0..<3 {
+            do {
+                let (data,resp) = try await URLSession.shared.data(for:request(url))
+                if let http = resp as? HTTPURLResponse, http.statusCode != 200 { throw URLError(.badServerResponse) }
+                if let img = downsample(data,maxPixel:maxPixel){ shared.setObject(img,forKey:key); return img }
+            } catch {
+                if attempt < 2 { try? await Task.sleep(nanoseconds:UInt64(attempt+1)*700_000_000) }
+            }
+        }
+        return nil
+    }
+}
+struct WallpaperImage: View {
+    let wallpaper: Wallpaper
+    var maxPixel: CGFloat = 900
+    @State private var image: UIImage? = nil
+    @State private var failed = false
+    @State private var retry = 0
+    var body: some View {
+        ZStack{
+            LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom)
+            if let image {
+                Image(uiImage:image).resizable().scaledToFill()
+            } else if failed {
+                VStack(spacing:6){
+                    Image(systemName:"photo").font(.title2)
+                    Text("加载失败，点按重试").font(.caption)
+                }.foregroundColor(.white)
+            } else {
+                ProgressView().tint(.white)
+            }
+            if wallpaper.category=="文字控" {
+                Color.black.opacity(0.28)
+                Text(wallpaper.title).font(.system(size:30,weight:.bold)).foregroundColor(.white)
+                    .multilineTextAlignment(.center).shadow(radius:6).padding(.horizontal,18)
+            }
+        }
+        .clipped()
+        .contentShape(Rectangle())
+        .onTapGesture{ if failed { failed=false; retry += 1 } }
+        .task(id:"\(wallpaper.url)#\(retry)"){
+            image = await ImageCache.load(wallpaper.url,maxPixel:maxPixel)
+            failed = (image == nil)
+        }
+    }
+}
 final class FavoritesStore: ObservableObject {
     @Published var titles: Set<String> = [] { didSet { UserDefaults.standard.set(Array(titles),forKey:"favoriteTitles") } }
     init(){ titles = Set(UserDefaults.standard.stringArray(forKey:"favoriteTitles") ?? []) }
     func toggle(_ w:Wallpaper){ if titles.contains(w.title){ titles.remove(w.title) } else { titles.insert(w.title) } }
     func contains(_ w:Wallpaper)->Bool{ titles.contains(w.title) }
 }
-struct WallpaperImage: View {
-    let wallpaper: Wallpaper
-    var body: some View {
-        AsyncImage(url:URL(string:wallpaper.url)){ img in img.resizable().scaledToFill() }
-        placeholder:{ LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom) }
-    }
-}
 struct CardView: View {
     let wallpaper: Wallpaper; let height: CGFloat
     @EnvironmentObject var favs: FavoritesStore
     var body: some View {
         ZStack(alignment:.bottomLeading){
-            WallpaperImage(wallpaper:wallpaper).frame(height:height).clipped()
+            WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity).frame(height:height).clipped()
             VStack(alignment:.leading,spacing:2){
-                Text(wallpaper.title).font(.headline).foregroundColor(.white)
+                Text(wallpaper.title).font(.headline).foregroundColor(.white).lineLimit(1)
                 Text("原生手机竖版").font(.caption2).foregroundColor(.white.opacity(0.85))
             }.padding(8).background(Color.black.opacity(0.35)).cornerRadius(8).padding(6)
             if favs.contains(wallpaper){
                 Image(systemName:"heart.fill").foregroundColor(.pink).padding(8)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topTrailing)
             }
-        }.cornerRadius(16)
+        }.frame(maxWidth:.infinity).frame(height:height).cornerRadius(16).clipped().contentShape(Rectangle())
     }
 }
 struct WaterfallGrid: View {
@@ -186,25 +243,27 @@ struct CategoriesView: View {
     let wallpapers: [Wallpaper]
     var body: some View {
         NavigationStack{
-            ScrollView{
-                LazyVStack(spacing:14){
-                    ForEach(categories,id:\.self){ c in
-                        let items = wallpapers.filter{ $0.category==c }
-                        if let first = items.first {
-                            NavigationLink{ CategoryListView(title:c,items:items) } label:{
-                                ZStack(alignment:.bottomLeading){
-                                    WallpaperImage(wallpaper:first).frame(height:190).clipped()
-                                    HStack{
-                                        Text(c).font(.title2.bold()).foregroundColor(.white)
-                                        Text("\(items.count) 张").font(.subheadline).foregroundColor(.white.opacity(0.9))
-                                        Spacer(); Image(systemName:"chevron.right").foregroundColor(.white)
-                                    }.padding(14).background(Color.black.opacity(0.35))
-                                }.cornerRadius(18)
-                            }.buttonStyle(.plain)
+            List{
+                ForEach(categories,id:\.self){ c in
+                    let items = wallpapers.filter{ $0.category==c }
+                    if let first = items.first {
+                        NavigationLink{
+                            CategoryListView(title:c,items:items)
+                        } label:{
+                            ZStack(alignment:.bottomLeading){
+                                WallpaperImage(wallpaper:first).frame(maxWidth:.infinity).frame(height:170).clipped()
+                                HStack{
+                                    Text(c).font(.title2.bold()).foregroundColor(.white)
+                                    Text("\(items.count) 张").font(.subheadline).foregroundColor(.white.opacity(0.9))
+                                    Spacer()
+                                }.padding(14).frame(maxWidth:.infinity,alignment:.leading).background(Color.black.opacity(0.35))
+                            }.frame(maxWidth:.infinity).frame(height:170).cornerRadius(16).clipped().contentShape(Rectangle())
                         }
+                        .listRowInsets(EdgeInsets(top:6,leading:12,bottom:6,trailing:12))
+                        .listRowSeparator(.hidden)
                     }
-                }.padding(12)
-            }.navigationTitle("分类")
+                }
+            }.listStyle(.plain).navigationTitle("分类")
         }
     }
 }
@@ -261,7 +320,7 @@ struct DetailView: View {
     @State private var preview = "锁屏"
     var body: some View {
         ZStack{
-            WallpaperImage(wallpaper:wallpaper).ignoresSafeArea()
+            WallpaperImage(wallpaper:wallpaper,maxPixel:1600).ignoresSafeArea()
             if preview=="锁屏" {
                 VStack(spacing:4){
                     Text("9:41").font(.system(size:64,weight:.bold)).foregroundColor(.white).shadow(radius:6)
@@ -299,10 +358,28 @@ struct DetailView: View {
             }
         }.navigationTitle(wallpaper.title).navigationBarTitleDisplayMode(.inline)
     }
+    func renderTextWallpaper() -> UIImage {
+        let size = CGSize(width:1290,height:2796)
+        return UIGraphicsImageRenderer(size:size).image{ ctx in
+            let colors = [UIColor(red:0.10,green:0.10,blue:0.25,alpha:1).cgColor,UIColor(red:0.45,green:0.20,blue:0.65,alpha:1).cgColor] as CFArray
+            if let grad = CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors,locations:[0,1]){
+                ctx.cgContext.drawLinearGradient(grad,start:.zero,end:CGPoint(x:0,y:size.height),options:[])
+            }
+            let para = NSMutableParagraphStyle(); para.alignment = .center; para.lineSpacing = 30
+            let attrs: [NSAttributedString.Key:Any] = [.font:UIFont.boldSystemFont(ofSize:120),.foregroundColor:UIColor.white,.paragraphStyle:para]
+            let rect = CGRect(x:90,y:size.height/2-320,width:size.width-180,height:640)
+            (wallpaper.title as NSString).draw(in:rect,withAttributes:attrs)
+        }
+    }
     func save(){
+        if wallpaper.category=="文字控" {
+            UIImageWriteToSavedPhotosAlbum(renderTextWallpaper(),nil,nil,nil)
+            message="已保存中文文字壁纸到相册（1290×2796）"
+            return
+        }
         guard let url=URL(string:wallpaper.url) else { return }
         message="下载原图…"
-        URLSession.shared.dataTask(with:url){ data,_,_ in
+        URLSession.shared.dataTask(with:ImageCache.request(url)){ data,_,_ in
             DispatchQueue.main.async{
                 if let data, let img=UIImage(data:data){ UIImageWriteToSavedPhotosAlbum(img,nil,nil,nil); message="已保存到相册，去设置里设为壁纸吧" }
                 else { message="下载失败，检查网络再试" }
