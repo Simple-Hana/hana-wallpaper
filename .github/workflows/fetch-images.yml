@@ -1,9 +1,6 @@
 name: fetch-images
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [wallpapers.json]
 permissions:
   contents: write
 jobs:
@@ -12,48 +9,56 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Download and resize wallpapers
+      - name: Fetch wallpapers from Wallhaven and mirror resized copies
         run: |
           pip install -q pillow
           python3 -u - <<'PY'
-          import json, os, io, urllib.request
+          import json, os, io, urllib.request, urllib.parse
           from concurrent.futures import ThreadPoolExecutor
           from PIL import Image
-          data = json.load(open('wallpapers.json'))
-          items = data if isinstance(data, list) else data.get('wallpapers', [])
-          os.makedirs('images/thumb', exist_ok=True)
-          os.makedirs('images/full', exist_ok=True)
-          hdr = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Referer': 'https://pic.netbian.com/', 'Accept': 'image/avif,image/webp,image/jpeg,*/*'}
+          hdr = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'}
+          queries = [('anime girl','卡通动漫','010'),('woman portrait','性感美女','001'),('nature landscape','风景建筑','100'),('cat','动物萌宠','100'),('flowers','花草植物','100'),('city night','风景建筑','100'),('food','美食诱惑','100'),('sports car','其他','100'),('cute illustration','清新可爱','110'),('abstract art','创意设计','100')]
+          items = []; seen = set()
+          for q, cat, cats in queries:
+              params = urllib.parse.urlencode({'q': q, 'categories': cats, 'purity': '100', 'sorting': 'toplist', 'topRange': '1y', 'ratios': 'portrait', 'atleast': '720x1280'})
+              req = urllib.request.Request('https://wallhaven.cc/api/v1/search?' + params, headers=hdr)
+              data = json.loads(urllib.request.urlopen(req, timeout=20).read())
+              n = 0
+              for d in data.get('data', []):
+                  if d['id'] in seen or n >= 12: continue
+                  seen.add(d['id']); n += 1
+                  items.append({'title': f"{cat} {d['id']}", 'category': cat, 'url': d['path'], 'name': f"wallhaven-{d['id']}.jpg"})
+              print(q, cat, n, flush=True)
+          print('total', len(items), flush=True)
+          os.makedirs('images/thumb', exist_ok=True); os.makedirs('images/full', exist_ok=True)
           def work(it):
-              url = it.get('url', ''); name = url.rsplit('/', 1)[-1]
-              if not name.endswith('.jpg'): return 'skip'
-              tp, fp = f'images/thumb/{name}', f'images/full/{name}'
-              if os.path.exists(tp) and os.path.exists(fp): return 'skip'
+              tp, fp = f"images/thumb/{it['name']}", f"images/full/{it['name']}"
               for attempt in range(2):
                   try:
-                      req = urllib.request.Request(url, headers=hdr)
-                      raw = urllib.request.urlopen(req, timeout=12).read()
-                      if raw[:2] != b'\xff\xd8': raise ValueError(f'not jpeg {len(raw)}B {raw[:40]!r}')
+                      req = urllib.request.Request(it['url'], headers=hdr)
+                      raw = urllib.request.urlopen(req, timeout=25).read()
                       img = Image.open(io.BytesIO(raw)).convert('RGB')
                       for path, w, q in [(tp, 540, 78), (fp, 1080, 82)]:
                           im = img.copy()
                           if im.width > w: im = im.resize((w, int(im.height*w/im.width)), Image.LANCZOS)
                           im.save(path, 'JPEG', quality=q, optimize=True)
-                      print('OK', name, img.size, len(raw), flush=True); return 'ok'
+                      print('OK', it['name'], img.size, len(raw), flush=True); return it
                   except Exception as e:
-                      print('FAIL', name, attempt, e, flush=True)
-              return 'fail'
+                      print('FAIL', it['name'], attempt, e, flush=True)
+              return None
           with ThreadPoolExecutor(max_workers=10) as ex:
-              res = list(ex.map(work, items))
-          print('ok', res.count('ok'), 'fail', res.count('fail'), 'skip', res.count('skip'))
-          raise SystemExit(1 if res.count('ok') == 0 and res.count('skip') == 0 else 0)
+              done = [x for x in ex.map(work, items) if x]
+          print('done', len(done), flush=True)
+          if len(done) < 40: raise SystemExit(1)
+          out = [{'title': x['title'], 'category': x['category'], 'url': x['url']} for x in done]
+          json.dump(out, open('wallpapers.json', 'w'), ensure_ascii=False, indent=1)
           PY
-      - name: Commit images
+      - name: Commit mirrored images and list
         if: always()
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add images || true
-          git diff --cached --quiet || git commit -m "Add resized wallpaper images for CDN delivery"
+          git add images wallpapers.json || true
+          git diff --cached --quiet || git commit -m "Mirror wallpapers to repo for CDN delivery [skip ci]"
           git pull --rebase origin main || true
-          git push || true
+          git push
