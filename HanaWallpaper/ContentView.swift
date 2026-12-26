@@ -189,7 +189,7 @@ struct CardView: View {
         ZStack(alignment:.bottomLeading){
             WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity).frame(height:height).clipped()
             EmptyView()
-                .padding(6).background(Color.black.opacity(0.35)).cornerRadius(7).padding(5)
+                
             if favs.contains(wallpaper){
                 Image(systemName:"heart.fill").foregroundColor(.pink).padding(7)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topTrailing)
