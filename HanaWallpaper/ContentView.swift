@@ -124,14 +124,14 @@ final class ImageCache {
     static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
         let key = "\(urlString)#\(Int(maxPixel))" as NSString
         if let hit = shared.object(forKey:key){ return hit }
-        guard let url = URL(string:urlString) else { return nil }
-        for attempt in 0..<3 {
+        let urls = ImageLoader.candidates(urlString, maxPixel: maxPixel); guard !urls.isEmpty else { return nil }
+        for attempt in 0..<6 { let url = urls[min(attempt, urls.count - 1)]
             do {
-                let (data,resp) = try await URLSession.shared.data(for:request(url))
-                if let http = resp as? HTTPURLResponse, http.statusCode != 200 { throw URLError(.badServerResponse) }
-                if let img = downsample(data,maxPixel:maxPixel){ shared.setObject(img,forKey:key); return img }
+                let (data,resp) = try await ImageLoader.session.data(for:ImageLoader.request(url))
+                if let http = resp as? HTTPURLResponse, http.statusCode != 200 { ImageLoader.record(urlString, "HTTP\(http.statusCode) \(url.host ?? "")"); throw URLError(.badServerResponse) }
+                if let img = downsample(data,maxPixel:maxPixel){ shared.setObject(img,forKey:key); return img } else { ImageLoader.record(urlString, "非图片\(data.count)B \(url.host ?? "")") }
             } catch {
-                if attempt < 2 { try? await Task.sleep(nanoseconds:UInt64(attempt+1)*700_000_000) }
+                if attempt < 5 { try? await Task.sleep(nanoseconds:400_000_000) }
             }
         }
         return nil
@@ -139,7 +139,7 @@ final class ImageCache {
 }
 struct WallpaperImage: View {
     let wallpaper: Wallpaper
-    var maxPixel: CGFloat = 1200
+    var maxPixel: CGFloat = 480
     @State private var image: UIImage? = nil
     @State private var failed = false
     @State private var retry = 0
@@ -151,7 +151,7 @@ struct WallpaperImage: View {
                     Image(uiImage:image).resizable().aspectRatio(contentMode:.fill)
                         .frame(width:geo.size.width,height:geo.size.height).clipped()
                 } else if failed {
-                    VStack(spacing:6){ Image(systemName:"photo").font(.title2); Text("加载失败，点按重试").font(.caption) }.foregroundColor(.white)
+                    VStack(spacing:6){ Image(systemName:"photo").font(.title2); Text("加载失败 \(ImageLoader.errorText(wallpaper.url)) 点按重试").font(.caption2).multilineTextAlignment(.center).padding(4) }.foregroundColor(.white)
                 } else {
                     ProgressView().tint(.white)
                 }
@@ -187,22 +187,22 @@ struct CardView: View {
     @EnvironmentObject var favs: FavoritesStore
     var body: some View {
         ZStack(alignment:.bottomLeading){
-            WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity).frame(height:height).clipped()
+            WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity).aspectRatio(9.0/16.0,contentMode:.fit).clipped()
             EmptyView()
                 
             if favs.contains(wallpaper){
                 Image(systemName:"heart.fill").foregroundColor(.pink).padding(7)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topTrailing)
             }
-        }.frame(maxWidth:.infinity).frame(height:height).cornerRadius(12).clipped().contentShape(Rectangle())
+        }.frame(maxWidth:.infinity).aspectRatio(9.0/16.0,contentMode:.fit).cornerRadius(6).clipped().contentShape(Rectangle())
     }
 }
 struct WaterfallGrid: View {
     let items: [Wallpaper]
-    var columns: Int = 2
+    var columns: Int = 3
     var body: some View {
         ScrollView{
-            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:columns),spacing:8){
+            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:7),count:columns),spacing:7){
                 ForEach(Array(items.enumerated()),id:\.offset){ idx,w in
                     NavigationLink{ DetailView(wallpaper:w) } label:{
                         CardView(wallpaper:w,height: columns==3 ? (idx % 3 == 0 ? 250 : 200) : (idx % 3 == 0 ? 340 : 260))
@@ -314,9 +314,9 @@ struct ContentView: View {
         }.accentColor(.pink).environmentObject(favs).task { await loadRemote() }
     }
     func loadRemote() async {
-        guard let url = URL(string:"https://raw.githubusercontent.com/Simple-Hana/hana-wallpaper/main/wallpapers.json") else { return }
+        guard let url = URL(string:"https://cdn.jsdelivr.net/gh/Simple-Hana/hana-wallpaper@main/wallpapers.json") else { return }
         do {
-            var request = URLRequest(url:url); request.cachePolicy = .reloadIgnoringLocalCacheData
+            var request = URLRequest(url:url); request.cachePolicy = .reloadIgnoringLocalCacheData; request.timeoutInterval = 10
             let (data, _) = try await URLSession.shared.data(for:request)
             let remote = try JSONDecoder().decode([RemoteWallpaper].self,from:data)
             if !remote.isEmpty { wallpapers = remote.map{ Wallpaper(title:$0.title,category:$0.category,url:$0.url,colors:colorsFor($0.category)) } }
