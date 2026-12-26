@@ -188,7 +188,7 @@ struct CardView: View {
     var body: some View {
         ZStack(alignment:.bottomLeading){
             WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity).frame(height:height).clipped()
-            Text(wallpaper.title).font(.caption.bold()).foregroundColor(.white).lineLimit(1)
+            EmptyView()
                 .padding(6).background(Color.black.opacity(0.35)).cornerRadius(7).padding(5)
             if favs.contains(wallpaper){
                 Image(systemName:"heart.fill").foregroundColor(.pink).padding(7)
@@ -374,7 +374,7 @@ struct DetailView: View {
                 .padding(.bottom,24)
             }
         }
-        .navigationTitle(wallpaper.title).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden,for:.tabBar)
         .confirmationDialog("预览",isPresented:$showPreview,titleVisibility:.hidden){
             Button("桌面预览"){ preview="桌面" }
