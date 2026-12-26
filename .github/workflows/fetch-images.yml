@@ -9,55 +9,51 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Download and resize wallpapers
         run: |
           pip install -q pillow
-          python3 - <<'PY'
-          import json, os, time, urllib.request
+          python3 -u - <<'PY'
+          import json, os, io, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
           from PIL import Image
-          import io
           data = json.load(open('wallpapers.json'))
           items = data if isinstance(data, list) else data.get('wallpapers', [])
           os.makedirs('images/thumb', exist_ok=True)
           os.makedirs('images/full', exist_ok=True)
           hdr = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Referer': 'https://pic.netbian.com/', 'Accept': 'image/avif,image/webp,image/jpeg,*/*'}
-          ok = fail = skip = 0
-          for it in items:
-              url = it.get('url', '')
-              name = url.rsplit('/', 1)[-1]
-              if not name.endswith('.jpg'):
-                  continue
+          def work(it):
+              url = it.get('url', ''); name = url.rsplit('/', 1)[-1]
+              if not name.endswith('.jpg'): return 'skip'
               tp, fp = f'images/thumb/{name}', f'images/full/{name}'
-              if os.path.exists(tp) and os.path.exists(fp):
-                  skip += 1; continue
-              done = False
-              for attempt in range(3):
+              if os.path.exists(tp) and os.path.exists(fp): return 'skip'
+              for attempt in range(2):
                   try:
                       req = urllib.request.Request(url, headers=hdr)
-                      raw = urllib.request.urlopen(req, timeout=30).read()
-                      if raw[:2] != b'\xff\xd8':
-                          raise ValueError(f'not jpeg: {len(raw)} bytes head={raw[:60]!r}')
+                      raw = urllib.request.urlopen(req, timeout=12).read()
+                      if raw[:2] != b'\xff\xd8': raise ValueError(f'not jpeg {len(raw)}B {raw[:40]!r}')
                       img = Image.open(io.BytesIO(raw)).convert('RGB')
                       for path, w, q in [(tp, 540, 78), (fp, 1080, 82)]:
                           im = img.copy()
-                          if im.width > w:
-                              im = im.resize((w, int(im.height * w / im.width)), Image.LANCZOS)
+                          if im.width > w: im = im.resize((w, int(im.height*w/im.width)), Image.LANCZOS)
                           im.save(path, 'JPEG', quality=q, optimize=True)
-                      print('OK', name, img.size, len(raw))
-                      ok += 1; done = True; break
+                      print('OK', name, img.size, len(raw), flush=True); return 'ok'
                   except Exception as e:
-                      print('retry', name, attempt, e); time.sleep(2)
-              if not done:
-                  fail += 1
-          print(f'ok={ok} fail={fail} skip={skip}')
-          raise SystemExit(1 if ok == 0 and skip == 0 else 0)
+                      print('FAIL', name, attempt, e, flush=True)
+              return 'fail'
+          with ThreadPoolExecutor(max_workers=10) as ex:
+              res = list(ex.map(work, items))
+          print('ok', res.count('ok'), 'fail', res.count('fail'), 'skip', res.count('skip'))
+          raise SystemExit(1 if res.count('ok') == 0 and res.count('skip') == 0 else 0)
           PY
       - name: Commit images
+        if: always()
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add images
+          git add images || true
           git diff --cached --quiet || git commit -m "Add resized wallpaper images for CDN delivery"
-          git push
+          git pull --rebase origin main || true
+          git push || true
