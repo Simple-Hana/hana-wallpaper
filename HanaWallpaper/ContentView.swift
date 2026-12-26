@@ -26,9 +26,9 @@ func colorsFor(_ category:String)->[Color]{
     }
 }
 let rawWallpapers: [(String,String,String)] = [
- ("樱花街道","卡通动漫","photo-1522383225653-ed111181a951"),("东京夜色","卡通动漫","photo-1540959733332-eab4deabeeaf"),("星空银河","卡通动漫","photo-1419242902214-272b3f66ee7a"),("云端梦境","卡通动漫","photo-1519681393784-d120267933ba"),("动漫少女","卡通动漫","photo-1578632767115-351597cf2477"),("二次元","卡通动漫","photo-1541562232579-512a21360020"),("动漫世界","卡通动漫","photo-1607604276583-eef5d076aa5f"),("梦幻动漫","卡通动漫","photo-1618336753974-aae8e04506aa"),
- ("时尚女郎","性感美女","photo-1483985988355-763728e1935b"),("优雅时尚","性感美女","photo-1524504388940-b1c1722653e1"),("红裙女郎","性感美女","photo-1509631179647-0177331693ae"),("时尚大片","性感美女","photo-1496747611176-843222e1e57c"),("街头时尚","性感美女","photo-1503342217505-b0a15ec3261c"),("模特写真","性感美女","photo-1515886657613-9f3515b0c78f"),("清新女神","性感美女","photo-1529626455594-4ff0802cfb7e"),("妆容特写","性感美女","photo-1487412720507-e7ab37603c6f"),
- ("图书馆","文字控","photo-1481627834876-b7833e8f5570"),("书香午后","文字控","photo-1512820790803-83ca734da794"),("咖啡与书","文字控","photo-1497633762265-9d179a990aa6"),("手写时光","文字控","photo-1455390582262-044cdead277a"),("打字机","文字控","photo-1457369804613-52c61a468e7d"),("笔记本","文字控","photo-1506880018136-544e5e0a414c"),("学习笔记","文字控","photo-1434030216411-0b793f4b4173"),("咖啡写作","文字控","photo-1499750310107-5fef28a66643"),
+ ("动漫精选1","卡通动漫","https://w.wallhaven.cc/full/qr/wallhaven-qrm2zq.jpg"),("动漫精选2","卡通动漫","https://w.wallhaven.cc/full/w5/wallhaven-w56koq.jpg"),("动漫精选3","卡通动漫","https://w.wallhaven.cc/full/5y/wallhaven-5yrw55.jpg"),("动漫精选4","卡通动漫","https://w.wallhaven.cc/full/je/wallhaven-jevmz5.jpg"),("动漫精选5","卡通动漫","https://w.wallhaven.cc/full/ly/wallhaven-lygm3y.png"),("动漫精选6","卡通动漫","https://w.wallhaven.cc/full/3q/wallhaven-3qggv6.jpg"),("动漫精选7","卡通动漫","https://w.wallhaven.cc/full/og/wallhaven-ogyljl.jpg"),("动漫精选8","卡通动漫","https://w.wallhaven.cc/full/vp/wallhaven-vpe8q5.jpg"),
+ ("时尚写真1","性感美女","https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&w=1290&h=2796&fit=crop"),("时尚写真2","性感美女","https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&w=1290&h=2796&fit=crop"),("时尚写真3","性感美女","https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&w=1290&h=2796&fit=crop"),("时尚写真4","性感美女","https://images.pexels.com/photos/1181690/pexels-photo-1181690.jpeg?auto=compress&w=1290&h=2796&fit=crop"),("时尚写真5","性感美女","https://images.pexels.com/photos/1043474/pexels-photo-1043474.jpeg?auto=compress&w=1290&h=2796&fit=crop"),("时尚写真6","性感美女","https://images.pexels.com/photos/1375736/pexels-photo-1375736.jpeg?auto=compress&w=1290&h=2796&fit=crop"),("时尚写真7","性感美女","https://images.pexels.com/photos/1926769/pexels-photo-1926769.jpeg?auto=compress&w=1290&h=2796&fit=crop"),("时尚写真8","性感美女","https://images.pexels.com/photos/2043590/pexels-photo-2043590.jpeg?auto=compress&w=1290&h=2796&fit=crop"),
+ ("文字·坚强","文字控","https://placehold.co/1290x2796/1a1a2e/ffffff/png?text=Stay+Strong"),("文字·梦想","文字控","https://placehold.co/1290x2796/2d3436/fdcb6e/png?text=Dream+Big"),("文字·快乐","文字控","https://placehold.co/1290x2796/e84393/ffffff/png?text=Be+Happy"),("文字·前进","文字控","https://placehold.co/1290x2796/0984e3/ffffff/png?text=Keep+Going"),("文字·爱自己","文字控","https://placehold.co/1290x2796/6c5ce7/ffffff/png?text=Love+Yourself"),("文字·好运","文字控","https://placehold.co/1290x2796/00b894/ffffff/png?text=Good+Vibes"),("文字·不放弃","文字控","https://placehold.co/1290x2796/d63031/ffffff/png?text=Never+Give+Up"),("文字·相信","文字控","https://placehold.co/1290x2796/f39c12/ffffff/png?text=Believe"),
  ("山间清晨","风景建筑","photo-1506905925346-21bda4d32df4"),("海边日落","风景建筑","photo-1507525428034-b723cf961d3e"),("巴黎铁塔","风景建筑","photo-1502602898657-3e91760cbb34"),("纽约天际","风景建筑","photo-1496442226666-8d4d0e62e6e9"),
  ("小猫午后","清新可爱","photo-1514888286974-6c03e2ca1dba"),("小狗微笑","清新可爱","photo-1543466835-00a7907e9de1"),("粉色花朵","清新可爱","photo-1490750967868-88aa4486c946"),("彩虹糖果","清新可爱","photo-1558961363-fa8fdf82db35"),
  ("小狐狸","动物萌宠","photo-1474511320723-9a56873867b5"),("大熊猫","动物萌宠","photo-1564349683136-77e08dba1ef7"),("大象","动物萌宠","photo-1557050543-4d5f4e07ef46"),("雄狮","动物萌宠","photo-1546182990-dffeafbe841d"),
@@ -41,7 +41,7 @@ let rawWallpapers: [(String,String,String)] = [
  ("时尚跑车","美女车模","photo-1503376780353-7e6692767b70"),("复古跑车","美女车模","photo-1494976388531-d1058494cdd8"),("时尚购物","美女车模","photo-1483985988355-763728e1935b"),("优雅车模","美女车模","photo-1524504388940-b1c1722653e1"),
  ("地球","其他","photo-1451187580459-43490279c0fa"),("银河","其他","photo-1462331940025-496dfbfc7564"),("城市夜灯","其他","photo-1477959858617-67f85cf4f1df"),("极光之夜","其他","photo-1483347756197-71ef80e95f73"),
 ]
-let builtInWallpapers: [Wallpaper] = rawWallpapers.map{ Wallpaper(title:$0.0, category:$0.1, url:u($0.2), colors:colorsFor($0.1)) }
+let builtInWallpapers: [Wallpaper] = rawWallpapers.map{ Wallpaper(title:$0.0, category:$0.1, url: $0.2.hasPrefix("http") ? $0.2 : u($0.2), colors:colorsFor($0.1)) }
 
 final class FavoritesStore: ObservableObject {
     @Published var titles: Set<String> = [] {
@@ -67,7 +67,7 @@ struct CardView: View {
             WallpaperImage(wallpaper:wallpaper).frame(height:height).clipped()
             VStack(alignment:.leading,spacing:2){
                 Text(wallpaper.title).font(.headline).foregroundColor(.white)
-                Text("1290×2796").font(.caption2).foregroundColor(.white.opacity(0.85))
+                Text("手机竖版").font(.caption2).foregroundColor(.white.opacity(0.85))
             }.padding(8).background(Color.black.opacity(0.35)).cornerRadius(8).padding(6)
             if favs.contains(wallpaper){
                 Image(systemName:"heart.fill").foregroundColor(.pink).padding(8)
@@ -253,7 +253,7 @@ struct DetailView: View {
                 Spacer()
                 VStack(spacing:10){
                     Text("\(wallpaper.title) · \(wallpaper.category)").font(.headline).foregroundColor(.white)
-                    Text("分辨率 1290 × 2796 · 竖版 9:19.5 · iPhone Pro Max 专用尺寸").font(.caption).foregroundColor(.white.opacity(0.9))
+                    Text("手机竖版壁纸 · 适配 1290 × 2796 · 9:19.5").font(.caption).foregroundColor(.white.opacity(0.9))
                     HStack(spacing:12){
                         Button{ favs.toggle(wallpaper) } label:{
                             Label(favs.contains(wallpaper) ? "已收藏" : "收藏",systemImage: favs.contains(wallpaper) ? "heart.fill" : "heart")
