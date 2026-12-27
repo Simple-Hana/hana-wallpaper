@@ -4,7 +4,7 @@ import ImageIO
 
 struct Wallpaper: Identifiable { let id = UUID(); let title: String; let category: String; let url: String; let colors: [Color] }
 struct RemoteWallpaper: Decodable { let title: String; let category: String; let url: String }
-let categories = ["卡通动漫","性感美女","成人","文字控","风景建筑","清新可爱","动物萌宠","花草植物","影视精选","节日节气","美食诱惑","创意设计","聊天背景","美女车模","其他"]
+let categories = ["卡通动漫","美女车模","文字控","风景建筑","清新可爱","动物萌宠","影视精选","成人"]; func normalizedCategory(_ c:String)->String{ switch c { case "性感美女": return "成人"; case "花草植物": return "风景建筑"; case "节日节气","聊天背景","美食诱惑": return "清新可爱"; case "创意设计": return "文字控"; case "其他": return "影视精选"; default: return categories.contains(c) ? c : "影视精选" } }
 func colorsFor(_ c:String)->[Color]{
     switch c {
     case "卡通动漫": return [.pink,.purple]
@@ -104,7 +104,7 @@ let rawTextOld = """
 let rawText = "动漫精选1|卡通动漫|https://pic.netbian.com/uploads/allimg/261224/112119-1798082479640a.jpg 动漫精选2|卡通动漫|https://pic.netbian.com/uploads/allimg/261202/222124-17962212845b67.jpg 动漫精选3|卡通动漫|https://pic.netbian.com/uploads/allimg/261202/151710-179619583087c9.jpg 动漫精选4|卡通动漫|https://pic.netbian.com/uploads/allimg/261118/233753-17950162730927.jpg 动漫精选5|卡通动漫|https://pic.netbian.com/uploads/allimg/261113/110705-1794539225a1fb.jpg 动漫精选6|卡通动漫|https://pic.netbian.com/uploads/allimg/261113/102725-1794536845c024.jpg 动漫精选7|卡通动漫|https://pic.netbian.com/uploads/allimg/261010/123946-1791607186e4d4.jpg 动漫精选8|卡通动漫|https://pic.netbian.com/uploads/allimg/260922/190900-1790075340e3d4.jpg 时尚写真1|性感美女|https://pic.netbian.com/uploads/allimg/261217/213302-179751438280fd.jpg 时尚写真2|性感美女|https://pic.netbian.com/uploads/allimg/261208/224705-1796741225c9f5.jpg 时尚写真3|性感美女|https://pic.netbian.com/uploads/allimg/261207/204932-1796647772cd7e.jpg 时尚写真4|性感美女|https://pic.netbian.com/uploads/allimg/261207/215049-1796651449e09c.jpg 时尚写真5|性感美女|https://pic.netbian.com/uploads/allimg/261110/213057-1794317457abe3.jpg 时尚写真6|性感美女|https://pic.netbian.com/uploads/allimg/261109/161826-1794212306fa81.jpg 时尚写真7|性感美女|https://pic.netbian.com/uploads/allimg/261102/101308-179358558829a7.jpg 时尚写真8|性感美女|https://pic.netbian.com/uploads/allimg/261024/203813-1792845493748c.jpg 性感写真1|成人|https://pic.netbian.com/uploads/allimg/261221/231802-179786628203ae.jpg 性感写真2|成人|https://pic.netbian.com/uploads/allimg/261206/215917-1796565557ac1a.jpg 性感写真3|成人|https://pic.netbian.com/uploads/allimg/261127/230614-1795791974fd64.jpg 性感写真4|成人|https://pic.netbian.com/uploads/allimg/261127/230230-1795791750635d.jpg 性感写真5|成人|https://pic.netbian.com/uploads/allimg/261020/215739-179250465930f5.jpg 性感写真6|成人|https://pic.netbian.com/uploads/allimg/261020/215047-1792504247c15a.jpg 性感写真7|成人|https://pic.netbian.com/uploads/allimg/261012/170327-17917958073edb.jpg 性感写真8|成人|https://pic.netbian.com/uploads/allimg/260915/225811-1789484291ef10.jpg 心向阳光，不负时光|文字控|https://pic.netbian.com/uploads/allimg/261217/213736-1797514656cf71.jpg 慢慢来，比较快|文字控|https://pic.netbian.com/uploads/allimg/261207/215441-179665168122ef.jpg 山高路远，独善其身|文字控|https://pic.netbian.com/uploads/allimg/261130/110657-1796008017cf75.jpg 热爱可抵岁月漫长|文字控|https://pic.netbian.com/uploads/allimg/261127/231529-17957925294ebb.jpg 今天也要加油呀|文字控|https://pic.netbian.com/uploads/allimg/261217/215150-179751551037c0.jpg 万事胜意，未来可期|文字控|https://pic.netbian.com/uploads/allimg/261217/215038-17975154388659.jpg 保持热爱，奔赴山海|文字控|https://pic.netbian.com/uploads/allimg/261217/214938-17975153783781.jpg 生活明朗，万物可爱|文字控|https://pic.netbian.com/uploads/allimg/261206/230224-179656934468ef.jpg 风景1|风景建筑|https://pic.netbian.com/uploads/allimg/261217/213736-1797514656cf71.jpg 风景2|风景建筑|https://pic.netbian.com/uploads/allimg/261207/215441-179665168122ef.jpg 风景3|风景建筑|https://pic.netbian.com/uploads/allimg/261130/110657-1796008017cf75.jpg 风景4|风景建筑|https://pic.netbian.com/uploads/allimg/261127/231529-17957925294ebb.jpg 可爱1|清新可爱|https://pic.netbian.com/uploads/allimg/261026/130751-1792991271c785.jpg 可爱2|清新可爱|https://pic.netbian.com/uploads/allimg/261026/130521-17929911212dce.jpg 可爱3|清新可爱|https://pic.netbian.com/uploads/allimg/261018/201458-17923256985a84.jpg 可爱4|清新可爱|https://pic.netbian.com/uploads/allimg/261018/201243-17923255638509.jpg 动物1|动物萌宠|https://pic.netbian.com/uploads/allimg/261026/130751-1792991271c785.jpg 动物2|动物萌宠|https://pic.netbian.com/uploads/allimg/261026/130521-17929911212dce.jpg 动物3|动物萌宠|https://pic.netbian.com/uploads/allimg/261018/201458-17923256985a84.jpg 动物4|动物萌宠|https://pic.netbian.com/uploads/allimg/261018/201243-17923255638509.jpg 花草1|花草植物|https://pic.netbian.com/uploads/allimg/261217/213736-1797514656cf71.jpg 花草2|花草植物|https://pic.netbian.com/uploads/allimg/261207/215441-179665168122ef.jpg 花草3|花草植物|https://pic.netbian.com/uploads/allimg/261130/110657-1796008017cf75.jpg 花草4|花草植物|https://pic.netbian.com/uploads/allimg/261127/231529-17957925294ebb.jpg 影视1|影视精选|https://pic.netbian.com/uploads/allimg/261004/221233-17911231538c7f.jpg 影视2|影视精选|https://pic.netbian.com/uploads/allimg/260928/222739-1790605659e2fc.jpg 影视3|影视精选|https://pic.netbian.com/uploads/allimg/260924/201349-179025202950d1.jpg 影视4|影视精选|https://pic.netbian.com/uploads/allimg/260924/155745-1790236665c4ce.jpg 节日1|节日节气|https://pic.netbian.com/uploads/allimg/261108/235442-1794153282a330.jpg 节日2|节日节气|https://pic.netbian.com/uploads/allimg/260924/153046-17902350464cb0.jpg 节日3|节日节气|https://pic.netbian.com/uploads/allimg/261204/200947-1796386187989f.jpg 节日4|节日节气|https://pic.netbian.com/uploads/allimg/261120/210812-17951800927bfd.jpg 美食1|美食诱惑|https://pic.netbian.com/uploads/allimg/261208/173400-1796722440ab4f.jpg 美食2|美食诱惑|https://pic.netbian.com/uploads/allimg/261206/221530-17965665307fff.jpg 美食3|美食诱惑|https://pic.netbian.com/uploads/allimg/261011/154844-1791704924f661.jpg 美食4|美食诱惑|https://pic.netbian.com/uploads/allimg/260917/225309-17896567899a4c.jpg 创意1|创意设计|https://pic.netbian.com/uploads/allimg/261217/215150-179751551037c0.jpg 创意2|创意设计|https://pic.netbian.com/uploads/allimg/261217/215038-17975154388659.jpg 创意3|创意设计|https://pic.netbian.com/uploads/allimg/261217/214938-17975153783781.jpg 创意4|创意设计|https://pic.netbian.com/uploads/allimg/261206/230224-179656934468ef.jpg 聊天1|聊天背景|https://pic.netbian.com/uploads/allimg/261120/215328-179518280884fe.jpg 聊天2|聊天背景|https://pic.netbian.com/uploads/allimg/261120/214427-1795182267b4cd.jpg 聊天3|聊天背景|https://pic.netbian.com/uploads/allimg/261120/211223-179518034364df.jpg 聊天4|聊天背景|https://pic.netbian.com/uploads/allimg/261120/210409-17951798492f39.jpg 车模1|美女车模|https://pic.netbian.com/uploads/allimg/261126/102236-17956597569b92.jpg 车模2|美女车模|https://pic.netbian.com/uploads/allimg/261018/200925-1792325365e166.jpg 车模3|美女车模|https://pic.netbian.com/uploads/allimg/260915/224753-17894836732aff.jpg 车模4|美女车模|https://pic.netbian.com/uploads/allimg/260915/175236-17894659569e3f.jpg 其他1|其他|https://pic.netbian.com/uploads/allimg/261208/173400-1796722440ab4f.jpg 其他2|其他|https://pic.netbian.com/uploads/allimg/261206/221530-17965665307fff.jpg 其他3|其他|https://pic.netbian.com/uploads/allimg/261011/154844-1791704924f661.jpg 其他4|其他|https://pic.netbian.com/uploads/allimg/260917/225309-17896567899a4c.jpg"; let builtInWallpapers: [Wallpaper] = rawText.split(separator:" ").compactMap{ line in
     let p = line.split(separator:"|",maxSplits:2).map(String.init)
     guard p.count==3 else { return nil }
-    return Wallpaper(title:p[0],category:p[1],url:p[2],colors:colorsFor(p[1]))
+    return Wallpaper(title:p[0],category:normalizedCategory(p[1]),url:p[2],colors:colorsFor(normalizedCategory(p[1])))
 }
 
 final class ImageCache {
@@ -194,7 +194,7 @@ struct CardView: View {
                 Image(systemName:"heart.fill").foregroundColor(.pink).padding(7)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topTrailing)
             }
-        }.frame(maxWidth:.infinity).aspectRatio(9.0/16.0,contentMode:.fit).cornerRadius(6).clipped().contentShape(Rectangle())
+        }.frame(maxWidth:.infinity).frame(height:height).cornerRadius(6).clipped().contentShape(Rectangle())
     }
 }
 struct WaterfallGrid: View {
@@ -204,8 +204,8 @@ struct WaterfallGrid: View {
         ScrollView{
             LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:7),count:columns),spacing:7){
                 ForEach(Array(items.enumerated()),id:\.offset){ idx,w in
-                    NavigationLink{ DetailView(wallpaper:w) } label:{
-                        CardView(wallpaper:w,height: columns==3 ? (idx % 3 == 0 ? 250 : 200) : (idx % 3 == 0 ? 340 : 260))
+                    NavigationLink{ DetailPagerView(items:items, initial:w) } label:{
+                        CardView(wallpaper:w,height: columns==3 ? 220 : 300)
                     }.buttonStyle(.plain)
                 }
             }.padding(8)
@@ -215,12 +215,12 @@ struct WaterfallGrid: View {
 struct HomeView: View {
     let wallpapers: [Wallpaper]
     @State private var mode = "猜你喜欢"
-    var displayed: [Wallpaper] {
+    var onRefresh: () async -> Void = {}; var displayed: [Wallpaper] {
         switch mode {
         case "每日推荐": return Array(wallpapers.prefix(27))
         case "热门头像": return wallpapers.filter{ ["清新可爱","动物萌宠","卡通动漫"].contains($0.category) }
         case "最新壁纸": return Array(wallpapers.reversed())
-        default: return wallpapers.filter{ ["卡通动漫","性感美女","成人","文字控"].contains($0.category) } + wallpapers.filter{ !["卡通动漫","性感美女","成人","文字控"].contains($0.category) }
+        default: return wallpapers.filter{ ["卡通动漫","美女车模","成人","文字控"].contains($0.category) } + wallpapers.filter{ !["卡通动漫","美女车模","成人","文字控"].contains($0.category) }
         }
     }
     var body: some View {
@@ -242,7 +242,7 @@ struct HomeView: View {
                     Spacer()
                     Text("共 \(wallpapers.count) 张 · 原生手机竖版").font(.caption).foregroundColor(.secondary)
                 }.padding(.horizontal,14).padding(.vertical,8)
-                WaterfallGrid(items:displayed,columns:3)
+                WaterfallGrid(items:displayed,columns:3).refreshable{ await onRefresh() }
             }.navigationTitle("Hana 壁纸")
         }
     }
@@ -307,7 +307,7 @@ struct ContentView: View {
     @StateObject private var favs = FavoritesStore()
     var body: some View {
         TabView{
-            HomeView(wallpapers:wallpapers).tabItem{ Label("首页",systemImage:"house.fill") }
+            HomeView(wallpapers:wallpapers, onRefresh:{ await loadRemote() }).tabItem{ Label("首页",systemImage:"house.fill") }
             CategoriesView(wallpapers:wallpapers).tabItem{ Label("分类",systemImage:"square.grid.2x2.fill") }
             SearchView(wallpapers:wallpapers).tabItem{ Label("搜索",systemImage:"magnifyingglass") }
             FavoritesView(wallpapers:wallpapers).tabItem{ Label("收藏",systemImage:"heart.fill") }
@@ -319,11 +319,11 @@ struct ContentView: View {
             var request = URLRequest(url:url); request.cachePolicy = .reloadIgnoringLocalCacheData; request.timeoutInterval = 10
             let (data, _) = try await URLSession.shared.data(for:request)
             let remote = try JSONDecoder().decode([RemoteWallpaper].self,from:data)
-            if !remote.isEmpty { let seen = Set(builtInWallpapers.map { $0.url }); let extra = remote.filter { !seen.contains($0.url) }.map { Wallpaper(title:$0.title,category:$0.category,url:$0.url,colors:colorsFor($0.category)) }; wallpapers = builtInWallpapers + extra }
+            if !remote.isEmpty { let seen = Set(builtInWallpapers.map { $0.url }); let extra = remote.filter { !seen.contains($0.url) }.map { Wallpaper(title:$0.title,category:normalizedCategory($0.category),url:$0.url,colors:colorsFor(normalizedCategory($0.category))) }; wallpapers = builtInWallpapers + extra }
         } catch { wallpapers = builtInWallpapers }
     }
 }
-struct DetailView: View {
+struct DetailPagerView: View { let items:[Wallpaper]; @State private var selection:String; init(items:[Wallpaper], initial:Wallpaper){ var seen=Set<String>(); self.items=items.filter{ seen.insert($0.url).inserted }; _selection=State(initialValue:initial.url) }; var body: some View { TabView(selection:$selection){ ForEach(items){ w in DetailView(wallpaper:w).tag(w.url) } }.tabViewStyle(.page(indexDisplayMode:.never)).ignoresSafeArea() } }; struct DetailView: View {
     let wallpaper: Wallpaper
     @EnvironmentObject var favs: FavoritesStore
     @State private var message = ""
