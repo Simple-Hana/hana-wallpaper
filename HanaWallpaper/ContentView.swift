@@ -121,7 +121,7 @@ final class ImageCache {
               let cg = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary) else { return UIImage(data:data) }
         return UIImage(cgImage:cg)
     }
-    static func cached(_ urlString:String,maxPixel:CGFloat)->UIImage?{ shared.object(forKey:"\(urlString)#\(Int(maxPixel))" as NSString) } static func preload(_ urls:[String]){ for u in urls{ Task(priority:.utility){ _ = await load(u,maxPixel:480); _ = await load(u,maxPixel:3000) } } } static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
+    static func cached(_ urlString:String,maxPixel:CGFloat)->UIImage?{ shared.object(forKey:"\(urlString)#\(Int(maxPixel))" as NSString) }; static func preload(_ urls:[String]){ for u in urls{ Task(priority:.utility){ _ = await load(u,maxPixel:480); _ = await load(u,maxPixel:3000) } } }; static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
         let key = "\(urlString)#\(Int(maxPixel))" as NSString
         if let hit = shared.object(forKey:key){ return hit }
         let urls = ImageLoader.candidates(urlString, maxPixel: maxPixel); guard !urls.isEmpty else { return nil }
