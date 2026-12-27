@@ -148,7 +148,7 @@ struct WallpaperImage: View {
             ZStack{
                 LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom)
                 if let image {
-                    Image(uiImage:image).resizable().aspectRatio(contentMode:.fill)
+                    Image(uiImage:image).resizable().aspectRatio(contentMode:.fit)
                         .frame(width:geo.size.width,height:geo.size.height).clipped()
                 } else if failed {
                     VStack(spacing:6){ Image(systemName:"photo").font(.title2); Text("加载失败 \(ImageLoader.errorText(wallpaper.url)) 点按重试").font(.caption2).multilineTextAlignment(.center).padding(4) }.foregroundColor(.white)
@@ -187,7 +187,7 @@ struct CardView: View {
     @EnvironmentObject var favs: FavoritesStore
     var body: some View {
         ZStack(alignment:.bottomLeading){
-            WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity).aspectRatio(9.0/16.0,contentMode:.fit).clipped()
+            WallpaperImage(wallpaper:wallpaper).frame(maxWidth:.infinity,maxHeight:.infinity)
             EmptyView()
                 
             if favs.contains(wallpaper){
