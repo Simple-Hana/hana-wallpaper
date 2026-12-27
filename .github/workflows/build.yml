@@ -8,7 +8,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-14, macos-15, macos-15-intel, macos-26-intel]
+        include:
+          - {os: macos-26-intel, id: a}
+          - {os: macos-26-intel, id: b}
+          - {os: macos-26-intel, id: c}
+          - {os: macos-26-intel, id: d}
+          - {os: macos-26, id: e}
+          - {os: macos-15, id: f}
+          - {os: macos-15-intel, id: g}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     steps:
@@ -27,5 +34,5 @@ jobs:
           zip -r HanaWallpaper.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: HanaWallpaper-ipa-${{ matrix.os }}
+          name: HanaWallpaper-ipa-${{ matrix.os }}-${{ matrix.id }}
           path: HanaWallpaper.ipa
