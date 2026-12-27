@@ -155,7 +155,7 @@ struct WallpaperImage: View {
                 } else {
                     ProgressView().tint(.white)
                 }
-                if wallpaper.category=="文字控" {
+                if false {
                     Color.black.opacity(0.28)
                     Text(wallpaper.title).font(.system(size:26,weight:.bold)).foregroundColor(.white)
                         .multilineTextAlignment(.center).shadow(radius:6).padding(.horizontal,14)
@@ -396,7 +396,7 @@ struct DetailPagerView: View { let items:[Wallpaper]; @State private var selecti
         }
     }
     func save(){
-        if wallpaper.category=="文字控" {
+        if false {
             UIImageWriteToSavedPhotosAlbum(renderTextWallpaper(),nil,nil,nil)
             message="已保存中文文字壁纸到相册（1290×2796）"
             return
