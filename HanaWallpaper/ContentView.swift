@@ -121,17 +121,17 @@ final class ImageCache {
               let cg = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary) else { return UIImage(data:data) }
         return UIImage(cgImage:cg)
     }
-    static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
+    static func cached(_ urlString:String,maxPixel:CGFloat)->UIImage?{ shared.object(forKey:"\(urlString)#\(Int(maxPixel))" as NSString) } static func preload(_ urls:[String]){ for u in urls{ Task(priority:.utility){ _ = await load(u,maxPixel:480); _ = await load(u,maxPixel:3000) } } } static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
         let key = "\(urlString)#\(Int(maxPixel))" as NSString
         if let hit = shared.object(forKey:key){ return hit }
         let urls = ImageLoader.candidates(urlString, maxPixel: maxPixel); guard !urls.isEmpty else { return nil }
-        for attempt in 0..<6 { let url = urls[min(attempt, urls.count - 1)]
+        for attempt in 0..<(urls.count+1) { let url = urls[min(attempt, urls.count - 1)]
             do {
                 let (data,resp) = try await ImageLoader.session.data(for:ImageLoader.request(url))
                 if let http = resp as? HTTPURLResponse, http.statusCode != 200 { ImageLoader.record(urlString, "HTTP\(http.statusCode) \(url.host ?? "")"); throw URLError(.badServerResponse) }
                 if let img = downsample(data,maxPixel:maxPixel){ shared.setObject(img,forKey:key); return img } else { ImageLoader.record(urlString, "非图片\(data.count)B \(url.host ?? "")") }
             } catch {
-                if attempt < 5 { try? await Task.sleep(nanoseconds:400_000_000) }
+                if attempt < urls.count { try? await Task.sleep(nanoseconds:400_000_000) }
             }
         }
         return nil
@@ -139,7 +139,7 @@ final class ImageCache {
 }
 struct WallpaperImage: View {
     let wallpaper: Wallpaper
-    var maxPixel: CGFloat = 480
+    var maxPixel: CGFloat = 480; var fallbacks: [Wallpaper] = []
     @State private var image: UIImage? = nil
     @State private var failed = false
     @State private var retry = 0
@@ -148,7 +148,7 @@ struct WallpaperImage: View {
             ZStack{
                 LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom)
                 if let image {
-                    Image(uiImage:image).resizable().aspectRatio(contentMode:.fit)
+                    Image(uiImage:image).resizable().aspectRatio(contentMode:.fill)
                         .frame(width:geo.size.width,height:geo.size.height).clipped()
                 } else if failed {
                     VStack(spacing:6){ Image(systemName:"photo").font(.title2); Text("加载失败 \(ImageLoader.errorText(wallpaper.url)) 点按重试").font(.caption2).multilineTextAlignment(.center).padding(4) }.foregroundColor(.white)
@@ -164,8 +164,8 @@ struct WallpaperImage: View {
         }
         .clipped().contentShape(Rectangle())
          
-        .task(id:"\(wallpaper.url)#\(retry)"){
-            image = await ImageCache.load(wallpaper.url,maxPixel:maxPixel)
+        .task(id:"\(wallpaper.url)#\(retry)#\(fallbacks.first?.url ?? "")"){ failed=false; image=ImageCache.cached(wallpaper.url,maxPixel:maxPixel) ?? ImageCache.cached(wallpaper.url,maxPixel:480); for w in [wallpaper]+fallbacks{ if Task.isCancelled{return}; if image==nil{ image=await ImageCache.load(w.url,maxPixel:480) }; let full=await ImageCache.load(w.url,maxPixel:maxPixel); if Task.isCancelled{return}; if let full{ image=full; failed=false; return }; if image != nil{ return } }
+            // 先小图后大图
             failed = (image == nil)
         }
     }
@@ -261,7 +261,7 @@ struct CategoriesView: View {
                     if let first = items.first {
                         NavigationLink{ CategoryListView(title:c,items:items) } label:{
                             ZStack(alignment:.bottomLeading){
-                                WallpaperImage(wallpaper:first).frame(maxWidth:.infinity).frame(height:170).clipped()
+                                WallpaperImage(wallpaper:first,fallbacks:Array(items.dropFirst().prefix(8))).id(first.url).frame(maxWidth:.infinity).frame(height:170).clipped()
                                 HStack{
                                     Text(c).font(.title2.bold()).foregroundColor(.white)
                                     Text("\(items.count) 张").font(.subheadline).foregroundColor(.white.opacity(0.9))
@@ -323,7 +323,7 @@ struct ContentView: View {
         } catch { wallpapers = builtInWallpapers }
     }
 }
-struct DetailPagerView: View { let items:[Wallpaper]; @State private var selection:String; init(items:[Wallpaper], initial:Wallpaper){ var seen=Set<String>(); self.items=items.filter{ seen.insert($0.url).inserted }; _selection=State(initialValue:initial.url) }; var body: some View { TabView(selection:$selection){ ForEach(items){ w in DetailView(wallpaper:w).tag(w.url) } }.tabViewStyle(.page(indexDisplayMode:.never)).ignoresSafeArea() } }; struct DetailView: View {
+struct DetailPagerView: View { let items:[Wallpaper]; @State private var selection:String; init(items:[Wallpaper], initial:Wallpaper){ var seen=Set<String>(); self.items=items.filter{ seen.insert($0.url).inserted }; _selection=State(initialValue:initial.url) }; var body: some View { TabView(selection:$selection){ ForEach(items){ w in DetailView(wallpaper:w).tag(w.url) } }.tabViewStyle(.page(indexDisplayMode:.never)).ignoresSafeArea().task(id:selection){ if let i=items.firstIndex(where:{$0.url==selection}){ ImageCache.preload([i-1,i+1].filter{items.indices.contains($0)}.map{items[$0].url}) } } } }; struct DetailView: View {
     let wallpaper: Wallpaper
     @EnvironmentObject var favs: FavoritesStore
     @State private var message = ""
