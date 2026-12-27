@@ -163,7 +163,7 @@ struct WallpaperImage: View {
             }.frame(width:geo.size.width,height:geo.size.height).clipped()
         }
         .clipped().contentShape(Rectangle())
-        .onTapGesture{ if failed { failed=false; retry += 1 } }
+         
         .task(id:"\(wallpaper.url)#\(retry)"){
             image = await ImageCache.load(wallpaper.url,maxPixel:maxPixel)
             failed = (image == nil)
@@ -319,7 +319,7 @@ struct ContentView: View {
             var request = URLRequest(url:url); request.cachePolicy = .reloadIgnoringLocalCacheData; request.timeoutInterval = 10
             let (data, _) = try await URLSession.shared.data(for:request)
             let remote = try JSONDecoder().decode([RemoteWallpaper].self,from:data)
-            if !remote.isEmpty { wallpapers = remote.map{ Wallpaper(title:$0.title,category:$0.category,url:$0.url,colors:colorsFor($0.category)) } }
+            if !remote.isEmpty { let seen = Set(builtInWallpapers.map { $0.url }); let extra = remote.filter { !seen.contains($0.url) }.map { Wallpaper(title:$0.title,category:$0.category,url:$0.url,colors:colorsFor($0.category)) }; wallpapers = builtInWallpapers + extra }
         } catch { wallpapers = builtInWallpapers }
     }
 }
