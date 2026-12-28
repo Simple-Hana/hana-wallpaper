@@ -9,10 +9,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-14, id: a}
           - {os: macos-15, id: b}
+          - {os: macos-15, id: c}
+          - {os: macos-15, id: d}
+          - {os: macos-15-intel, id: e}
+          - {os: macos-15-intel, id: f}
           - {os: macos-15-intel, id: g}
           - {os: macos-26, id: h}
+          - {os: macos-26, id: i}
+          - {os: macos-26, id: j}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -23,7 +28,7 @@ jobs:
         run: xcodegen generate
       - name: Build
         run: |
-          xcodebuild -project HanaWallpaper.xcodeproj -scheme HanaWallpaper -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          xcodebuild -project HanaWallpaper.xcodeproj -scheme HanaWallpaper -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - name: Package IPA
         run: |
           mkdir -p Payload
