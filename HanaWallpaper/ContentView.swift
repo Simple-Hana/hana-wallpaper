@@ -392,7 +392,7 @@ struct DetailPagerView: View { let items:[Wallpaper]; @State private var selecti
         let urlString = wallpaper.url
         Task { @MainActor in
             var image: UIImage? = nil
-            for px in [2796,2400,2000,1800,1600,1400,1290,1200,1080,900,800,720,640,540] { if let c = ImageCache.shared.cached(url: urlString, maxPixel: CGFloat(px)) { image = c; break } }
+            for px in [2796,2400,2000,1800,1600,1400,1290,1200,1080,900,800,720,640,540] { if let c = ImageCache.cached(urlString, maxPixel: CGFloat(px)) { image = c; break } }
             if image == nil || (image?.size.height ?? 0) < 1600 {
                 if let downloaded = await Self.downloadWithRetry(urlString) { image = downloaded }
                 else if image == nil { message = "下载失败：网络超时或图源不可达，请重试"; return }
