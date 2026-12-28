@@ -4,7 +4,7 @@ import ImageIO
 
 struct Wallpaper: Identifiable { let id = UUID(); let title: String; let category: String; let url: String; let colors: [Color] }
 struct RemoteWallpaper: Decodable { let title: String; let category: String; let url: String }
-let categories = ["卡通动漫","美女车模","文字控","风景建筑","清新可爱","动物萌宠","影视精选","成人"]; func normalizedCategory(_ c:String)->String{ switch c { case "性感美女": return "成人"; case "花草植物": return "风景建筑"; case "节日节气","聊天背景","美食诱惑": return "清新可爱"; case "创意设计": return "文字控"; case "其他": return "影视精选"; default: return categories.contains(c) ? c : "影视精选" } }
+let categories = ["卡通动漫","美女车模","性感美女","成人","文字控","风景建筑","花草植物","清新可爱","动物萌宠","影视精选","美食诱惑","创意设计","节日节气","聊天背景","其他"]; func normalizedCategory(_ c:String)->String{ let t=c.trimmingCharacters(in:.whitespaces); return t.isEmpty ? "其他" : t }; func dedupedWallpapers(_ items:[Wallpaper])->[Wallpaper]{ var seen=Set<String>(); return items.filter{ let name=URL(string:$0.url)?.deletingPathExtension().lastPathComponent.lowercased() ?? $0.url.lowercased(); return seen.insert(name).inserted } }
 func colorsFor(_ c:String)->[Color]{
     switch c {
     case "卡通动漫": return [.pink,.purple]
@@ -121,17 +121,17 @@ final class ImageCache {
               let cg = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary) else { return UIImage(data:data) }
         return UIImage(cgImage:cg)
     }
-    static func cached(_ urlString:String,maxPixel:CGFloat)->UIImage?{ shared.object(forKey:"\(urlString)#\(Int(maxPixel))" as NSString) }; static func preload(_ urls:[String]){ for u in urls{ Task(priority:.utility){ _ = await load(u,maxPixel:480); _ = await load(u,maxPixel:3000) } } }; static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
+    static func cached(_ urlString:String,maxPixel:CGFloat)->UIImage?{ shared.object(forKey:"\(urlString)#\(Int(maxPixel))" as NSString) }; static func preload(_ urls:[String]){ for u in urls{ Task(priority:.utility){ _ = await load(u,maxPixel:480); _ = await load(u,maxPixel:1600) } } }; static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
         let key = "\(urlString)#\(Int(maxPixel))" as NSString
         if let hit = shared.object(forKey:key){ return hit }
         let urls = ImageLoader.candidates(urlString, maxPixel: maxPixel); guard !urls.isEmpty else { return nil }
-        for attempt in 0..<(urls.count+1) { let url = urls[min(attempt, urls.count - 1)]
+        for url in urls {
             do {
                 let (data,resp) = try await ImageLoader.session.data(for:ImageLoader.request(url))
                 if let http = resp as? HTTPURLResponse, http.statusCode != 200 { ImageLoader.record(urlString, "HTTP\(http.statusCode) \(url.host ?? "")"); throw URLError(.badServerResponse) }
                 if let img = downsample(data,maxPixel:maxPixel){ shared.setObject(img,forKey:key); return img } else { ImageLoader.record(urlString, "非图片\(data.count)B \(url.host ?? "")") }
             } catch {
-                if attempt < urls.count { try? await Task.sleep(nanoseconds:400_000_000) }
+                if Task.isCancelled { return nil }
             }
         }
         return nil
@@ -139,7 +139,7 @@ final class ImageCache {
 }
 struct WallpaperImage: View {
     let wallpaper: Wallpaper
-    var maxPixel: CGFloat = 480; var fallbacks: [Wallpaper] = []
+    var maxPixel: CGFloat = 480; var fallbacks: [Wallpaper] = []; var fitWhole = false
     @State private var image: UIImage? = nil
     @State private var failed = false
     @State private var retry = 0
@@ -148,9 +148,9 @@ struct WallpaperImage: View {
             ZStack{
                 LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom)
                 if let image {
-                    Image(uiImage:image).resizable().aspectRatio(contentMode:.fill)
+                    if fitWhole { Image(uiImage:image).resizable().aspectRatio(contentMode:.fill).frame(width:geo.size.width,height:geo.size.height).clipped().blur(radius:30).scaleEffect(1.2).overlay(Color.black.opacity(0.15)); Image(uiImage:image).resizable().aspectRatio(contentMode:.fit).frame(width:geo.size.width,height:geo.size.height) } else { Image(uiImage:image).resizable().aspectRatio(contentMode:.fill)
                         .frame(width:geo.size.width,height:geo.size.height).clipped()
-                } else if failed {
+                } } else if failed {
                     VStack(spacing:6){ Image(systemName:"photo").font(.title2); Text("加载失败 \(ImageLoader.errorText(wallpaper.url)) 点按重试").font(.caption2).multilineTextAlignment(.center).padding(4) }.foregroundColor(.white)
                 } else {
                     ProgressView().tint(.white)
@@ -215,7 +215,7 @@ struct WaterfallGrid: View {
 struct HomeView: View {
     let wallpapers: [Wallpaper]
     @State private var mode = "猜你喜欢"
-    var onRefresh: () async -> Void = {}; var displayed: [Wallpaper] {
+    var onRefresh: () async -> Void = {}; var displayed: [Wallpaper] { dedupedWallpapers(displayedRaw) }; var displayedRaw: [Wallpaper] {
         switch mode {
         case "每日推荐": return Array(wallpapers.prefix(27))
         case "热门头像": return wallpapers.filter{ ["清新可爱","动物萌宠","卡通动漫"].contains($0.category) }
@@ -319,19 +319,19 @@ struct ContentView: View {
             var request = URLRequest(url:url); request.cachePolicy = .reloadIgnoringLocalCacheData; request.timeoutInterval = 10
             let (data, _) = try await URLSession.shared.data(for:request)
             let remote = try JSONDecoder().decode([RemoteWallpaper].self,from:data)
-            if !remote.isEmpty { let seen = Set(builtInWallpapers.map { $0.url }); let extra = remote.filter { !seen.contains($0.url) }.map { Wallpaper(title:$0.title,category:normalizedCategory($0.category),url:$0.url,colors:colorsFor(normalizedCategory($0.category))) }; wallpapers = builtInWallpapers + extra }
+            if !remote.isEmpty { let seen = Set(builtInWallpapers.map { $0.url }); let extra = remote.filter { !seen.contains($0.url) }.map { Wallpaper(title:$0.title,category:normalizedCategory($0.category),url:$0.url,colors:colorsFor(normalizedCategory($0.category))) }; wallpapers = dedupedWallpapers(builtInWallpapers + extra) }
         } catch { wallpapers = builtInWallpapers }
     }
 }
 struct DetailPagerView: View { let items:[Wallpaper]; @State private var selection:String; init(items:[Wallpaper], initial:Wallpaper){ var seen=Set<String>(); self.items=items.filter{ seen.insert($0.url).inserted }; _selection=State(initialValue:initial.url) }; var body: some View { TabView(selection:$selection){ ForEach(items){ w in DetailView(wallpaper:w).tag(w.url) } }.tabViewStyle(.page(indexDisplayMode:.never)).ignoresSafeArea().task(id:selection){ if let i=items.firstIndex(where:{$0.url==selection}){ ImageCache.preload([i-1,i+1].filter{items.indices.contains($0)}.map{items[$0].url}) } } } }; struct DetailView: View {
     let wallpaper: Wallpaper
     @EnvironmentObject var favs: FavoritesStore
-    @State private var message = ""
+    @Environment(\.dismiss) private var dismiss; @State private var message = ""
     @State private var preview = "原图"
     @State private var showPreview = false
     var body: some View {
         ZStack{
-            WallpaperImage(wallpaper:wallpaper,maxPixel:3000).ignoresSafeArea()
+            WallpaperImage(wallpaper:wallpaper,maxPixel:1600,fitWhole:true).ignoresSafeArea()
             if preview=="锁屏" {
                 VStack(spacing:4){
                     Text("9:41").font(.system(size:64,weight:.bold)).foregroundColor(.white).shadow(radius:6)
@@ -375,7 +375,7 @@ struct DetailPagerView: View { let items:[Wallpaper]; @State private var selecti
             }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden,for:.tabBar)
+        .toolbar(.hidden,for:.tabBar).toolbar(.hidden,for:.navigationBar).statusBarHidden(true).ignoresSafeArea().overlay(alignment:.topLeading){ Button{ dismiss() } label:{ Image(systemName:"chevron.left").font(.headline).foregroundColor(.white).padding(11).background(Color.black.opacity(0.35)).clipShape(Circle()) }.padding(.leading,14).padding(.top,52) }
         .confirmationDialog("预览",isPresented:$showPreview,titleVisibility:.hidden){
             Button("桌面预览"){ preview="桌面" }
             Button("锁屏预览"){ preview="锁屏" }
