@@ -9,8 +9,8 @@ enum ImageLoader {
 
     static let session: URLSession = {
         let cfg = URLSessionConfiguration.default
-        cfg.httpMaximumConnectionsPerHost = 4
-        cfg.timeoutIntervalForRequest = 15
+        cfg.httpMaximumConnectionsPerHost = 8
+        cfg.timeoutIntervalForRequest = 10
         cfg.timeoutIntervalForResource = 40
         cfg.requestCachePolicy = .returnCacheDataElseLoad
         cfg.urlCache = URLCache(memoryCapacity: 32 * 1024 * 1024,
@@ -37,13 +37,13 @@ enum ImageLoader {
     static func candidates(_ urlString: String, maxPixel: CGFloat) -> [URL] {
         guard let original = URL(string: urlString) else { return [] }
         let name = original.deletingPathExtension().lastPathComponent + ".jpg"
-        guard name.count > 4 else {
+        guard name.hasPrefix("wallhaven-") else {
             return [original]
         }
         let kind = maxPixel <= 700 ? "thumb" : "full"
         let path = "gh/Simple-Hana/hana-wallpaper@main/images/\(kind)/\(name)"
         var urls: [URL] = []
-        for host in ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net"] {
+        for host in ["cdn.jsdelivr.net"] {
             if let u = URL(string: "https://\(host)/\(path)") { urls.append(u) }
         }
         if let u = URL(string: "https://raw.githubusercontent.com/Simple-Hana/hana-wallpaper/main/images/\(kind)/\(name)") {
@@ -55,7 +55,7 @@ enum ImageLoader {
 
     static func request(_ url: URL) -> URLRequest {
         var req = URLRequest(url: url)
-        req.timeoutInterval = url.host == "pic.netbian.com" ? 20 : 12
+        req.timeoutInterval = url.host == "pic.netbian.com" ? 10 : 8
         req.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
                      forHTTPHeaderField: "User-Agent")
         req.setValue("image/avif,image/webp,image/jpeg,image/png,*/*;q=0.8",
