@@ -43,7 +43,7 @@ enum ImageLoader {
         let kind = maxPixel <= 700 ? "thumb" : "full"
         let path = "gh/Simple-Hana/hana-wallpaper@main/images/\(kind)/\(name)"
         var urls: [URL] = []
-        for host in ["cdn.jsdelivr.net"] {
+        for host in ["cdn.jsdmirror.com", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "cdn.jsdelivr.net"] {
             if let u = URL(string: "https://\(host)/\(path)") { urls.append(u) }
         }
         if let u = URL(string: "https://raw.githubusercontent.com/Simple-Hana/hana-wallpaper/main/images/\(kind)/\(name)") {
