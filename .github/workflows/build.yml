@@ -18,8 +18,10 @@ jobs:
           - {os: macos-26, id: h}
           - {os: macos-26, id: i}
           - {os: macos-26, id: j}
+          - {os: macos-latest, id: k}
+          - {os: macos-latest, id: l}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
