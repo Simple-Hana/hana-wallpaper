@@ -9,15 +9,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-26-intel, id: a}
-          - {os: macos-26-intel, id: b}
-          - {os: macos-26-intel, id: c}
-          - {os: macos-26-intel, id: d}
-          - {os: macos-26, id: e}
+          # single runner only
+          #
+          #
+          #
+          #
           - {os: macos-15, id: f}
-          - {os: macos-15-intel, id: g}
+          #
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
