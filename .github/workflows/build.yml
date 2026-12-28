@@ -9,13 +9,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # single runner only
-          #
-          #
-          #
-          #
+          - {os: macos-14, id: a}
+          - {os: macos-15, id: b}
           - {os: macos-15-intel, id: g}
-          #
+          - {os: macos-26, id: h}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
