@@ -20,6 +20,9 @@ jobs:
           - {os: macos-26, id: j}
           - {os: macos-latest, id: k}
           - {os: macos-latest, id: l}
+          - {os: macos-26-intel, id: m}
+          - {os: macos-26-intel, id: n}
+          - {os: macos-26-intel, id: o}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     steps:
