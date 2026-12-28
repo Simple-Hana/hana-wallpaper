@@ -1,26 +1,18 @@
 import SwiftUI
+import Photos
 import UIKit
 import ImageIO
 
 struct Wallpaper: Identifiable { let id = UUID(); let title: String; let category: String; let url: String; let colors: [Color] }
 struct RemoteWallpaper: Decodable { let title: String; let category: String; let url: String }
-let categories = ["卡通动漫","美女车模","性感美女","成人","文字控","风景建筑","花草植物","清新可爱","动物萌宠","影视精选","美食诱惑","创意设计","节日节气","聊天背景","其他"]; func normalizedCategory(_ c:String)->String{ let t=c.trimmingCharacters(in:.whitespaces); return t.isEmpty ? "其他" : t }; func dedupedWallpapers(_ items:[Wallpaper])->[Wallpaper]{ var seen=Set<String>(); return items.filter{ let name=URL(string:$0.url)?.deletingPathExtension().lastPathComponent.lowercased() ?? $0.url.lowercased(); return seen.insert(name).inserted } }
+let categories = ["人物","动漫","文字","静物","其他"]; func normalizedCategory(_ c:String)->String{ if categories.contains(c){return c}; if c.contains("动漫")||c.contains("卡通"){return "动漫"}; if c.contains("文字"){return "文字"}; if c.contains("静物")||c.contains("美食")||c.contains("花草"){return "静物"}; if c.contains("美女")||c.contains("成人")||c.contains("车模")||c.contains("明星")||c.contains("帅哥")||c.contains("人物"){return "人物"}; return "其他" }
 func colorsFor(_ c:String)->[Color]{
     switch c {
-    case "卡通动漫": return [.pink,.purple]
-    case "性感美女","成人": return [.red,.pink]
-    case "文字控": return [.indigo,.purple]
-    case "风景建筑": return [.blue,.purple]
-    case "清新可爱": return [.pink,.orange]
-    case "动物萌宠": return [.green,.orange]
-    case "花草植物": return [.green,.pink]
-    case "影视精选": return [.black,.red]
-    case "节日节气": return [.red,.orange]
-    case "美食诱惑": return [.orange,.red]
-    case "创意设计": return [.purple,.cyan]
-    case "聊天背景": return [.cyan,.pink]
-    case "美女车模": return [.red,.black]
-    default: return [.indigo,.purple]
+    case "人物": return [.red,.pink]
+    case "动漫": return [.pink,.purple]
+    case "文字": return [.indigo,.purple]
+    case "静物": return [.orange,.red]
+    default: return [.blue,.purple]
     }
 }
 let rawTextOld = """
@@ -121,7 +113,7 @@ final class ImageCache {
               let cg = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary) else { return UIImage(data:data) }
         return UIImage(cgImage:cg)
     }
-    static func cached(_ urlString:String,maxPixel:CGFloat)->UIImage?{ shared.object(forKey:"\(urlString)#\(Int(maxPixel))" as NSString) }; static func preload(_ urls:[String]){ for u in urls{ Task(priority:.utility){ _ = await load(u,maxPixel:480); _ = await load(u,maxPixel:1600) } } }; static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
+    static func cached(_ urlString:String,maxPixel:CGFloat)->UIImage?{ shared.object(forKey:"\(urlString)#\(Int(maxPixel))" as NSString) }; static func preload(_ urls:[String]){ for u in urls{ Task(priority:.utility){ _ = await load(u,maxPixel:480); _ = await load(u,maxPixel:2796) } } }; static func load(_ urlString:String,maxPixel:CGFloat) async -> UIImage? {
         let key = "\(urlString)#\(Int(maxPixel))" as NSString
         if let hit = shared.object(forKey:key){ return hit }
         let urls = ImageLoader.candidates(urlString, maxPixel: maxPixel); guard !urls.isEmpty else { return nil }
@@ -139,7 +131,7 @@ final class ImageCache {
 }
 struct WallpaperImage: View {
     let wallpaper: Wallpaper
-    var maxPixel: CGFloat = 480; var fallbacks: [Wallpaper] = []; var fitWhole = false
+    var maxPixel: CGFloat = 480; var fallbacks: [Wallpaper] = []
     @State private var image: UIImage? = nil
     @State private var failed = false
     @State private var retry = 0
@@ -148,9 +140,9 @@ struct WallpaperImage: View {
             ZStack{
                 LinearGradient(colors:wallpaper.colors,startPoint:.top,endPoint:.bottom)
                 if let image {
-                    if fitWhole { Image(uiImage:image).resizable().aspectRatio(contentMode:.fill).frame(width:geo.size.width,height:geo.size.height).clipped().blur(radius:30).scaleEffect(1.2).overlay(Color.black.opacity(0.15)); Image(uiImage:image).resizable().aspectRatio(contentMode:.fit).frame(width:geo.size.width,height:geo.size.height) } else { Image(uiImage:image).resizable().aspectRatio(contentMode:.fill)
+                Image(uiImage:image).resizable().aspectRatio(contentMode:.fill).frame(width:geo.size.width,height:geo.size.height).clipped()
                         .frame(width:geo.size.width,height:geo.size.height).clipped()
-                } } else if failed {
+                } else if failed {
                     VStack(spacing:6){ Image(systemName:"photo").font(.title2); Text("加载失败 \(ImageLoader.errorText(wallpaper.url)) 点按重试").font(.caption2).multilineTextAlignment(.center).padding(4) }.foregroundColor(.white)
                 } else {
                     ProgressView().tint(.white)
@@ -314,7 +306,7 @@ struct ContentView: View {
         }.accentColor(.pink).environmentObject(favs).task { await loadRemote() }
     }
     func loadRemote() async {
-        guard let url = URL(string:"https://cdn.jsdelivr.net/gh/Simple-Hana/hana-wallpaper@main/wallpapers.json") else { return }
+        guard let url = URL(string:"https://cdn.jsdmirror.com/gh/Simple-Hana/hana-wallpaper@main/wallpapers.json") else { return }
         do {
             var request = URLRequest(url:url); request.cachePolicy = .reloadIgnoringLocalCacheData; request.timeoutInterval = 10
             let (data, _) = try await URLSession.shared.data(for:request)
@@ -331,7 +323,7 @@ struct DetailPagerView: View { let items:[Wallpaper]; @State private var selecti
     @State private var showPreview = false
     var body: some View {
         ZStack{
-            WallpaperImage(wallpaper:wallpaper,maxPixel:1600,fitWhole:true).ignoresSafeArea()
+            WallpaperImage(wallpaper:wallpaper,maxPixel:2796).ignoresSafeArea()
             if preview=="锁屏" {
                 VStack(spacing:4){
                     Text("9:41").font(.system(size:64,weight:.bold)).foregroundColor(.white).shadow(radius:6)
@@ -395,19 +387,43 @@ struct DetailPagerView: View { let items:[Wallpaper]; @State private var selecti
             (wallpaper.title as NSString).draw(in:rect,withAttributes:attrs)
         }
     }
-    func save(){
-        if false {
-            UIImageWriteToSavedPhotosAlbum(renderTextWallpaper(),nil,nil,nil)
-            message="已保存中文文字壁纸到相册（1290×2796）"
-            return
-        }
-        guard let url=URL(string:wallpaper.url) else { return }
-        message="下载原图…"
-        URLSession.shared.dataTask(with:ImageCache.request(url)){ data,_,_ in
-            DispatchQueue.main.async{
-                if let data, let img=UIImage(data:data){ UIImageWriteToSavedPhotosAlbum(img,nil,nil,nil); message="已保存到相册，去设置里设为壁纸吧" }
-                else { message="下载失败，检查网络再试" }
+        func save() {
+        message = "正在保存到相册…"
+        let urlString = wallpaper.url
+        Task { @MainActor in
+            var image: UIImage? = nil
+            for px in [2796,2400,2000,1800,1600,1400,1290,1200,1080,900,800,720,640,540] { if let c = ImageCache.shared.cached(url: urlString, maxPixel: CGFloat(px)) { image = c; break } }
+            if image == nil || (image?.size.height ?? 0) < 1600 {
+                if let downloaded = await Self.downloadWithRetry(urlString) { image = downloaded }
+                else if image == nil { message = "下载失败：网络超时或图源不可达，请重试"; return }
+                else { message = "原图下载超时，已改用缓存图保存…" }
             }
-        }.resume()
+            guard let img = image else { message = "下载失败，请重试"; return }
+            let sized = Self.centerCrop(img, to: CGSize(width: 1290, height: 2796))
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+                guard status == .authorized || status == .limited else { DispatchQueue.main.async { message = "保存失败：请在设置中允许访问相册" }; return }
+                PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAsset(from: sized) }) { ok, _ in
+                    DispatchQueue.main.async { message = ok ? "已保存到相册（1290×2796）" : "保存失败，请重试" }
+                }
+            }
+        }
+    }
+    static func downloadWithRetry(_ s: String) async -> UIImage? {
+        for attempt in 0..<2 {
+            for u in ImageLoader.candidates(s, maxPixel: 2796).prefix(4) {
+                var req = URLRequest(url: u); req.timeoutInterval = 12; req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+                if let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200, let img = UIImage(data: data) { return img }
+            }
+            if attempt == 0 { try? await Task.sleep(nanoseconds: 1000000000) }
+        }
+        return nil
+    }
+    static func centerCrop(_ img: UIImage, to size: CGSize) -> UIImage {
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let scale = max(size.width / img.size.width, size.height / img.size.height)
+            let w = img.size.width * scale; let h = img.size.height * scale
+            img.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
+        }
     }
 }
