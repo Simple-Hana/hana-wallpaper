@@ -9,47 +9,79 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch wallpapers from Wallhaven and mirror resized copies
+      - name: Fetch 1290x2796 portrait wallpapers in 5 categories
         run: |
           pip install -q pillow
           python3 -u - <<'PY'
-          import json, os, io, urllib.request, urllib.parse
+          import json, os, io, shutil, urllib.request, urllib.parse
           from concurrent.futures import ThreadPoolExecutor
           from PIL import Image
           hdr = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'}
-          queries = [('anime girl','卡通动漫','010'),('woman portrait','性感美女','001'),('nature landscape','风景建筑','100'),('cat','动物萌宠','100'),('flowers','花草植物','100'),('city night','风景建筑','100'),('food','美食诱惑','100'),('sports car','其他','100'),('cute illustration','清新可爱','110'),('abstract art','创意设计','100')]
+          # Only 5 categories. Portrait sources, preferring native iPhone 14 Pro Max size or larger.
+          groups = [
+            ('人物', '001', ['woman portrait', 'man portrait', 'portrait']),
+            ('动漫', '010', ['anime girl', 'anime']),
+            ('文字', '111', ['typography', 'text', 'words', 'lettering', 'calligraphy', 'neon sign']),
+            ('静物', '100', ['still life', 'coffee', 'perfume', 'flowers vase', 'watch', 'food photography']),
+            ('其他', '100', ['nature landscape', 'abstract', 'architecture', 'city night']),
+          ]
+          tiers = ['1290x2796', '1080x2340', '900x1950', '720x1560']
           items = []; seen = set()
-          for q, cat, cats in queries:
-              params = urllib.parse.urlencode({'q': q, 'categories': cats, 'purity': '100', 'sorting': 'toplist', 'topRange': '1y', 'ratios': 'portrait', 'atleast': '720x1280'})
-              req = urllib.request.Request('https://wallhaven.cc/api/v1/search?' + params, headers=hdr)
-              data = json.loads(urllib.request.urlopen(req, timeout=20).read())
-              n = 0
-              for d in data.get('data', []):
-                  if d['id'] in seen or n >= 12: continue
-                  seen.add(d['id']); n += 1
-                  items.append({'title': f"{cat} {d['id']}", 'category': cat, 'url': d['path'], 'name': f"wallhaven-{d['id']}.jpg"})
-              print(q, cat, n, flush=True)
+          for cat, cats, queries in groups:
+              got = 0
+              for tier in tiers:
+                  for q in queries:
+                      for page in (1, 2):
+                          if got >= 12: break
+                          params = urllib.parse.urlencode({'q': q, 'categories': cats, 'purity': '100', 'sorting': 'toplist', 'order': 'desc', 'ratios': 'portrait', 'atleast': tier, 'page': page})
+                          try:
+                              req = urllib.request.Request('https://wallhaven.cc/api/v1/search?' + params, headers=hdr)
+                              data = json.loads(urllib.request.urlopen(req, timeout=20).read())
+                          except Exception as e:
+                              print('SEARCH FAIL', cat, q, tier, e, flush=True); continue
+                          for d in data.get('data', []):
+                              if got >= 12: break
+                              w, h = d.get('dimension_x', 0), d.get('dimension_y', 0)
+                              if d['id'] in seen or h < 1400 or not (0.35 <= w / max(h, 1) <= 0.75): continue
+                              seen.add(d['id']); got += 1
+                              items.append({'title': cat + ' ' + d['id'], 'category': cat, 'url': d['path'], 'name': 'wallhaven-' + d['id'] + '.jpg', 'src': str(w) + 'x' + str(h)})
+                      if got >= 12: break
+                  if got >= 12: break
+              print(cat, got, flush=True)
           print('total', len(items), flush=True)
+          shutil.rmtree('images', ignore_errors=True)
           os.makedirs('images/thumb', exist_ok=True); os.makedirs('images/full', exist_ok=True)
+          TARGET = (1290, 2796)
+          def crop_to(img, size):
+              tw, th = size; ratio = tw / th
+              w, h = img.size
+              if w / h > ratio:
+                  nw = int(h * ratio); x = (w - nw) // 2; img = img.crop((x, 0, x + nw, h))
+              else:
+                  nh = int(w / ratio); y = (h - nh) // 2; img = img.crop((0, y, w, y + nh))
+              return img.resize(size, Image.LANCZOS)
           def work(it):
-              tp, fp = f"images/thumb/{it['name']}", f"images/full/{it['name']}"
+              tp = 'images/thumb/' + it['name']; fp = 'images/full/' + it['name']
               for attempt in range(2):
                   try:
                       req = urllib.request.Request(it['url'], headers=hdr)
                       raw = urllib.request.urlopen(req, timeout=25).read()
                       img = Image.open(io.BytesIO(raw)).convert('RGB')
-                      for path, w, q in [(tp, 540, 78), (fp, 1080, 82)]:
-                          im = img.copy()
-                          if im.width > w: im = im.resize((w, int(im.height*w/im.width)), Image.LANCZOS)
-                          im.save(path, 'JPEG', quality=q, optimize=True)
-                      print('OK', it['name'], img.size, len(raw), flush=True); return it
+                      full = crop_to(img, TARGET)
+                      assert full.size == TARGET
+                      full.save(fp, 'JPEG', quality=88, optimize=True)
+                      crop_to(img, (540, 1170)).save(tp, 'JPEG', quality=78, optimize=True)
+                      print('OK', it['category'], it['name'], it['src'], '->', full.size, flush=True); return it
                   except Exception as e:
                       print('FAIL', it['name'], attempt, e, flush=True)
               return None
           with ThreadPoolExecutor(max_workers=10) as ex:
               done = [x for x in ex.map(work, items) if x]
-          print('done', len(done), flush=True)
+          from collections import Counter
+          print('done', len(done), dict(Counter(x['category'] for x in done)), flush=True)
           if len(done) < 40: raise SystemExit(1)
+          order = {c: i for i, (c, _, _) in enumerate(groups)}
+          done.sort(key=lambda x: order[x['category']])
           out = [{'title': x['title'], 'category': x['category'], 'url': x['url']} for x in done]
           json.dump(out, open('wallpapers.json', 'w'), ensure_ascii=False, indent=1)
           PY
@@ -58,7 +90,7 @@ jobs:
         run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add images wallpapers.json || true
-          git diff --cached --quiet || git commit -m "Mirror wallpapers to repo for CDN delivery [skip ci]"
+          git add -A images wallpapers.json || true
+          git diff --cached --quiet || git commit -m "Mirror 1290x2796 wallpapers in 5 categories [skip ci]"
           git pull --rebase origin main || true
           git push
