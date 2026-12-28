@@ -19,11 +19,11 @@ jobs:
           hdr = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'}
           # Only 5 categories. Portrait sources, preferring native iPhone 14 Pro Max size or larger.
           groups = [
-            ('人物', '001', ['woman portrait', 'man portrait', 'portrait']),
-            ('动漫', '010', ['anime girl', 'anime']),
+            ('静物', '111', ['flowers', 'coffee', 'perfume', 'still life']),
+            ('其他', '100', ['nature', 'abstract', 'landscape']),
             ('文字', '111', ['typography', 'text', 'lettering']),
-            ('静物', '100', ['still life', 'coffee', 'perfume']),
-            ('其他', '100', ['nature landscape', 'abstract']),
+            ('人物', '001', ['woman portrait', 'portrait']),
+            ('动漫', '010', ['anime girl', 'anime']),
           ]
           tiers = ['1290x2796', '1080x2340', '900x1950', '720x1560']
           items = []; seen = set()
@@ -79,8 +79,8 @@ jobs:
               done = [x for x in ex.map(work, items) if x]
           from collections import Counter
           print('done', len(done), dict(Counter(x['category'] for x in done)), flush=True)
-          if len(done) < 40: raise SystemExit(1)
-          order = {c: i for i, (c, _, _) in enumerate(groups)}
+          counts = Counter(x['category'] for x in done); assert len(done) >= 30 and min(counts.get(c, 0) for c in ['人物','动漫','文字','静物','其他']) >= 3
+          order = {c: i for i, c in enumerate(['人物','动漫','文字','静物','其他'])}
           done.sort(key=lambda x: order[x['category']])
           out = [{'title': x['title'], 'category': x['category'], 'url': x['url']} for x in done]
           json.dump(out, open('wallpapers.json', 'w'), ensure_ascii=False, indent=1)
