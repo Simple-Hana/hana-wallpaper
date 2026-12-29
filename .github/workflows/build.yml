@@ -10,18 +10,6 @@ jobs:
       matrix:
         include:
           - {os: macos-15, id: b}
-          - {os: macos-15, id: c}
-          - {os: macos-15, id: d}
-          - {os: macos-15-intel, id: e}
-          - {os: macos-15-intel, id: f}
-          - {os: macos-15-intel, id: g}
-          - {os: macos-26, id: h}
-          - {os: macos-26, id: i}
-          - {os: macos-26, id: j}
-          - {os: macos-latest, id: k}
-          - {os: macos-latest, id: l}
-          - {os: macos-26-intel, id: m}
-          - {os: macos-26-intel, id: n}
           - {os: macos-26-intel, id: o}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
