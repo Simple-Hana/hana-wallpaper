@@ -427,3 +427,6 @@ struct DetailPagerView: View { let items:[Wallpaper]; @State private var selecti
         }
     }
 }
+
+func dedupedWallpapers(_ items: [Wallpaper]) -> [Wallpaper] { var seen = Set<String>(); return items.filter { seen.insert($0.url).inserted } }
+
